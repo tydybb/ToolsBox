@@ -24,9 +24,9 @@ internal static class ComfortTrayMenu
     private sealed class MenuPalette(bool dark) : ProfessionalColorTable
     {
         private readonly Color _background = dark ? Color.FromArgb(32, 38, 50) : Color.White;
-        private readonly Color _hover = dark ? Color.FromArgb(41, 51, 66) : Color.FromArgb(243, 246, 252);
-        private readonly Color _border = dark ? Color.FromArgb(51, 61, 77) : Color.FromArgb(226, 232, 240);
-        private readonly Color _accent = dark ? Color.FromArgb(125, 181, 255) : Color.FromArgb(35, 105, 218);
+        private readonly Color _hover = dark ? Color.FromArgb(42, 51, 71) : Color.FromArgb(240, 243, 252);
+        private readonly Color _border = dark ? Color.FromArgb(51, 62, 83) : Color.FromArgb(223, 229, 241);
+        private readonly Color _accent = dark ? Color.FromArgb(169, 186, 255) : Color.FromArgb(64, 82, 200);
 
         public override Color ToolStripDropDownBackground => _background;
         public override Color ImageMarginGradientBegin => _background;

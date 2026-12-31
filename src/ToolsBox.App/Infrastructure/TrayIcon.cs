@@ -18,10 +18,9 @@ internal sealed class TrayIcon : IDisposable
         ArgumentNullException.ThrowIfNull(restore);
         ArgumentNullException.ThrowIfNull(exit);
         _themeProvider = theme ?? ComfortAppearance.LoadDarkPreference;
-        _menu = new System.Windows.Forms.ContextMenuStrip();
-        _menu.Items.Add("打开宝哥工具箱(&O)", null, (_, _) => restore());
-        _menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        _menu.Items.Add("退出整个工具箱（含打卡提醒）(&X)", null, (_, _) => exit());
+        _menu = new System.Windows.Forms.ContextMenuStrip { ShowImageMargin = false };
+        _menu.Items.Add("打开", null, (_, _) => restore());
+        _menu.Items.Add("退出", null, (_, _) => exit());
         ApplyTheme(_themeProvider());
         _menu.Opening += (_, _) => ApplyTheme(_themeProvider());
         _notifyIcon = new System.Windows.Forms.NotifyIcon
