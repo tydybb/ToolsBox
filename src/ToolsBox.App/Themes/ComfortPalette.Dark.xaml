@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="ToolboxBackgroundBrush" Color="#141820"/>
+    <SolidColorBrush x:Key="ToolboxSurfaceBrush" Color="#202632"/>
+    <SolidColorBrush x:Key="ToolboxSidebarBrush" Color="#191E2B"/>
+    <SolidColorBrush x:Key="ToolboxSubtleBrush" Color="#1B212E"/>
+    <SolidColorBrush x:Key="ToolboxTextBrush" Color="#ECF0F6"/>
+    <SolidColorBrush x:Key="ToolboxMutedBrush" Color="#ACB9D0"/>
+    <SolidColorBrush x:Key="ToolboxBorderBrush" Color="#333E53"/>
+    <SolidColorBrush x:Key="ToolboxInputBorderBrush" Color="#485673"/>
+    <SolidColorBrush x:Key="ToolboxHoverBrush" Color="#2A3347"/>
+    <SolidColorBrush x:Key="ToolboxSelectionBrush" Color="#323F65"/>
+    <SolidColorBrush x:Key="ToolboxAccentBrush" Color="#A9BAFF"/>
+    <SolidColorBrush x:Key="ToolboxAccentFillBrush" Color="#5266D8"/>
+    <SolidColorBrush x:Key="ToolboxAccentTextBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ToolboxAccentSurfaceBrush" Color="#303D60"/>
+    <SolidColorBrush x:Key="ToolboxInfoSurfaceBrush" Color="#2B3955"/>
+    <SolidColorBrush x:Key="ToolboxInfoTextBrush" Color="#B3CEFF"/>
+    <SolidColorBrush x:Key="ToolboxSuccessSurfaceBrush" Color="#173F39"/>
+    <SolidColorBrush x:Key="ToolboxSuccessTextBrush" Color="#72DFC2"/>
+    <SolidColorBrush x:Key="ToolboxWarningSurfaceBrush" Color="#483723"/>
+    <SolidColorBrush x:Key="ToolboxWarningTextBrush" Color="#FFCC82"/>
+    <SolidColorBrush x:Key="ToolboxDangerSurfaceBrush" Color="#492B3B"/>
+    <SolidColorBrush x:Key="ToolboxDangerTextBrush" Color="#FFA8B9"/>
+</ResourceDictionary>

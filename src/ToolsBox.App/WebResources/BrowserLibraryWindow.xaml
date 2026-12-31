@@ -1,22 +1,85 @@
 <Window x:Class="ToolsBox.App.WebResources.BrowserLibraryWindow"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="收藏与历史" Width="880" Height="560" MinWidth="720" MinHeight="480"
- WindowStartupLocation="CenterOwner" Background="{DynamicResource ToolboxBackgroundBrush}">
- <Grid Margin="18">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Margin="0,0,0,12"><TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold"/><TextBlock x:Name="Explanation" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource ToolboxMutedBrush}"/></StackPanel>
-  <DataGrid x:Name="AddressesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="AddressSelected" MouseDoubleClick="OpenDoubleClick">
-   <DataGrid.Columns>
-    <DataGridTextColumn Header="名称" Binding="{Binding Title}" Width="2*" MinWidth="120"/>
-    <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="3*" MinWidth="180"/>
-    <DataGridTextColumn Header="时间" Binding="{Binding VisitedAt.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="135"/>
-   </DataGrid.Columns>
-  </DataGrid>
-  <StackPanel Grid.Row="2" Margin="0,10,0,0">
-   <DockPanel x:Name="RenamePanel" Margin="0,0,0,6"><Button x:Name="RenameButton" Content="保存名称" Click="RenameFavorite" DockPanel.Dock="Right"/><TextBox x:Name="FavoriteName" MaxLength="300" Padding="8,5" VerticalContentAlignment="Center" ToolTip="收藏名称"/></DockPanel>
-   <WrapPanel><Button x:Name="OpenAddressButton" Content="打开所选地址" Click="OpenSelected"/><Button x:Name="DeleteAddressButton" Content="删除所选" Click="DeleteSelected"/><Button x:Name="ClearHistoryButton" Content="清空历史" Click="ClearHistory"/><Button Content="关闭" Click="CloseWindow"/></WrapPanel>
-  </StackPanel>
-  <TextBlock x:Name="LibraryStatus" Grid.Row="3" TextWrapping="Wrap" Margin="4,8,0,0" Foreground="{DynamicResource ToolboxMutedBrush}"/>
- </Grid>
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="收藏与历史" Width="880" Height="560" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource ToolboxBackgroundBrush}">
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock x:Name="Heading" Style="{DynamicResource ToolboxPageTitleStyle}" FontSize="24"/>
+            <TextBlock x:Name="Explanation" Style="{DynamicResource ToolboxPageSubtitleStyle}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border Grid.Row="1" Style="{DynamicResource ToolboxCardStyle}" Padding="6">
+            <Grid>
+                <DataGrid x:Name="AddressesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          SelectionMode="Single" SelectionChanged="AddressSelected" MouseDoubleClick="OpenDoubleClick">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="名称" Binding="{Binding Title}" Width="2*" MinWidth="120">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                    <Setter Property="ToolTip" Value="{Binding Title}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="3*" MinWidth="180">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                    <Setter Property="ToolTip" Value="{Binding Url}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="时间" Binding="{Binding VisitedAt.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="158"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel VerticalAlignment="Center" Margin="0,40,0,0" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=AddressesGrid}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Path Data="M2,4 Q2,2 4,2 H20 Q22,2 22,4 V18 Q22,20 20,20 H4 Q2,20 2,18 Z M2,7 H22 M7,11 H17 M7,15 H13"
+                          Width="30" Height="27" Stretch="Fill" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,10,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="还没有浏览记录"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Visibility, ElementName=RenamePanel}" Value="Visible">
+                                        <Setter Property="Text" Value="浏览网页时，点击“收藏当前页”即可将网页添加到这里"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <DockPanel x:Name="RenamePanel" Grid.Row="2" Margin="0,14,0,0">
+            <TextBlock Text="收藏名称" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button x:Name="RenameButton" Content="保存名称" Click="RenameFavorite" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <TextBox x:Name="FavoriteName" MaxLength="300" ToolTip="收藏名称" AutomationProperties.Name="收藏名称"/>
+        </DockPanel>
+        <DockPanel Grid.Row="3" Margin="0,16,0,0">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="DeleteAddressButton" Content="删除所选" Click="DeleteSelected" Style="{DynamicResource ToolboxDangerButtonStyle}"/>
+                <Button x:Name="ClearHistoryButton" Content="清空历史" Click="ClearHistory" Style="{DynamicResource ToolboxDangerButtonStyle}"/>
+                <Button Content="关闭" Click="CloseWindow" Margin="16,0,0,0" MinWidth="72"/>
+                <Button x:Name="OpenAddressButton" Content="打开所选地址" Click="OpenSelected" Style="{DynamicResource ToolboxPrimaryButtonStyle}"/>
+            </StackPanel>
+            <TextBlock x:Name="LibraryStatus" TextWrapping="Wrap" Margin="0,0,12,0" FontSize="12"
+                       VerticalAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}"/>
+        </DockPanel>
+    </Grid>
 </Window>

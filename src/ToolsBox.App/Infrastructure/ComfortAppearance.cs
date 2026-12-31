@@ -26,7 +26,8 @@ internal static class ComfortAppearance
         });
         window.SetResourceReference(Window.BackgroundProperty, "ToolboxBackgroundBrush");
         window.SetResourceReference(Window.ForegroundProperty, "ToolboxTextBrush");
-        window.FontFamily = new FontFamily("Segoe UI, Microsoft YaHei");
+        window.FontFamily = (FontFamily)window.FindResource("ToolboxFont");
+        TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
         window.FontSize = 13;
         window.UseLayoutRounding = true;
         ApplyDialogTheme(window);
@@ -73,33 +74,16 @@ internal static class ComfortAppearance
     public static void Apply(Window window, bool dark)
     {
         window.Resources["ToolboxIsDarkTheme"] = dark;
-        var colors = new Dictionary<string, string>
+        string name = dark ? "ComfortPalette.Dark" : "ComfortPalette";
+        var palette = new ResourceDictionary
         {
-            ["Background"] = dark ? "#141820" : "#F5F7FB",
-            ["Surface"] = dark ? "#202632" : "#FFFFFF",
-            ["Sidebar"] = dark ? "#191E28" : "#EDF1F7",
-            ["Text"] = dark ? "#ECF0F6" : "#182536",
-            ["Muted"] = dark ? "#A6B2C3" : "#66758A",
-            ["Border"] = dark ? "#333D4D" : "#E2E8F0",
-            ["Hover"] = dark ? "#293342" : "#F3F6FC",
-            ["Selection"] = dark ? "#263E5C" : "#EAF2FF",
-            ["Accent"] = dark ? "#7DB5FF" : "#2369DA",
-            ["AccentFill"] = dark ? "#377CE3" : "#2369DA",
-            ["AccentText"] = "#FFFFFF",
-            ["InfoSurface"] = dark ? "#263E5C" : "#EAF2FF",
-            ["InfoText"] = dark ? "#A4CAFF" : "#315A8A",
-            ["SuccessSurface"] = dark ? "#203C32" : "#E9F7EF",
-            ["SuccessText"] = dark ? "#72D5A4" : "#167448",
-            ["WarningSurface"] = dark ? "#463921" : "#FFF5DF",
-            ["WarningText"] = dark ? "#EDC174" : "#996719",
-            ["DangerSurface"] = dark ? "#462A32" : "#FFF0F0",
-            ["DangerText"] = dark ? "#FFADB5" : "#B42336"
+            Source = new Uri($"/{typeof(ComfortAppearance).Assembly.GetName().Name};component/Themes/{name}.xaml", UriKind.Relative)
         };
-        foreach (var (name, color) in colors)
+        foreach (string key in palette.Keys)
         {
-            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            var brush = (SolidColorBrush)palette[key];
             brush.Freeze();
-            window.Resources["Toolbox" + name + "Brush"] = brush;
+            window.Resources[key] = brush;
         }
         // 原生滚动条、复选框及默认单元格也使用与当前主题一致的系统画刷。
         window.Resources[SystemColors.WindowBrushKey] = window.Resources["ToolboxSurfaceBrush"];
@@ -124,7 +108,7 @@ internal static class ComfortAppearance
         {
             int enabled = dark ? 1 : 0;
             _ = DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int));
-            int caption = dark ? 0x00281E19 : 0x00F7F1ED;
+            int caption = dark ? 0x002B1E19 : 0x00F8EDE9;
             int text = dark ? 0x00F6F0EC : 0x00362518;
             _ = DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));
             _ = DwmSetWindowAttribute(handle, 36, ref text, sizeof(int));

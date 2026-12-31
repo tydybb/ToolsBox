@@ -8,9 +8,11 @@
         xmlns:views="clr-namespace:ToolsBox.App.Views"
         xmlns:web="clr-namespace:ToolsBox.App.WebResources"
         xmlns:lottery="clr-namespace:ToolsBox.App.Lottery"
+        xmlns:yuyufish="clr-namespace:ToolsBox.App.YuYuFish"
         Title="宝哥工具箱" Icon="Assets/baoge-toolbox.ico" Width="1280" Height="800" MinWidth="980" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource ToolboxBackgroundBrush}"
-        Foreground="{DynamicResource ToolboxTextBrush}" FontFamily="Segoe UI, Microsoft YaHei" FontSize="13"
+        Foreground="{DynamicResource ToolboxTextBrush}" FontFamily="{DynamicResource ToolboxFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
         <ResourceDictionary>
@@ -18,10 +20,9 @@
                 <ResourceDictionary Source="Themes/ComfortControls.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="ToolNavigationStyle" TargetType="RadioButton">
-                <Setter Property="Padding" Value="14,13"/>
-                <Setter Property="Margin" Value="0,5,0,0"/>
-                <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Height" Value="44"/>
+                <Setter Property="Margin" Value="0,0,0,3"/>
+                <Setter Property="FontSize" Value="14"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
@@ -29,23 +30,32 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="RadioButton">
-                            <Grid>
-                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="8">
-                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
-                                </Border>
-                                <Border x:Name="SelectionIndicator" Width="3" Height="22" CornerRadius="2" Background="{DynamicResource ToolboxAccentBrush}"
-                                        HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
-                            </Grid>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" Padding="11,0" CornerRadius="11">
+                                <Grid>
+                                    <Border x:Name="IconTile" CornerRadius="8" Width="30" Height="30" HorizontalAlignment="Left"
+                                            Background="{DynamicResource ToolboxAccentFillBrush}" Visibility="Collapsed"/>
+                                    <Path x:Name="Icon" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="22" Height="22" Margin="4,0,0,0"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center" Stroke="{TemplateBinding Foreground}"
+                                          StrokeThickness="1.65" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    <ContentPresenter Margin="42,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                </Grid>
+                            </Border>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="SelectionIndicator" Property="Visibility" Value="Visible"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="IconTile" Property="Visibility" Value="Visible"/>
+                                    <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource ToolboxAccentTextBrush}"/>
+                                </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
                 <Style.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource ToolboxTextBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxSelectionBrush}"/></Trigger>
                     <Trigger Property="IsChecked" Value="True">
                         <Setter Property="Background" Value="{DynamicResource ToolboxSurfaceBrush}"/>
                         <Setter Property="Foreground" Value="{DynamicResource ToolboxAccentBrush}"/>
@@ -54,28 +64,58 @@
                     <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource ToolboxAccentBrush}"/></Trigger>
                 </Style.Triggers>
             </Style>
-            <Style x:Key="NavigationIcon" TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-                <Setter Property="FontSize" Value="18"/>
-                <Setter Property="Margin" Value="0,0,13,0"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style x:Key="ToolGroupTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Margin" Value="14,0,0,7"/>
+                <Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
             </Style>
             <DataTemplate DataType="{x:Type ports:PortMonitorViewModel}"><views:PortMonitorView/></DataTemplate>
             <DataTemplate DataType="{x:Type unlocking:FileUnlockerViewModel}"><views:FileUnlockerView/></DataTemplate>
             <DataTemplate DataType="{x:Type network:NetworkTrafficViewModel}"><views:NetworkTrafficView/></DataTemplate>
             <DataTemplate DataType="{x:Type countdown:WorkCountdownViewModel}"><views:WorkCountdownView/></DataTemplate>
             <DataTemplate DataType="{x:Type lottery:LotteryViewModel}"><views:LotteryView/></DataTemplate>
+            <DataTemplate DataType="{x:Type yuyufish:YuYuFishViewModel}"><views:YuYuFishView/></DataTemplate>
             <DataTemplate DataType="{x:Type web:WebResourcesHome}">
-                <StackPanel Margin="28">
-                    <TextBlock Text="网页资源下载" FontSize="26" FontWeight="SemiBold"/>
-                    <TextBlock Text="网页浏览和下载在独立窗口运行。" Margin="0,6,0,24" Foreground="{DynamicResource ToolboxMutedBrush}"/>
-                    <Border Style="{DynamicResource ToolboxCardStyle}" Padding="24">
-                        <StackPanel>
-                            <TextBlock Text="浏览、识别与下载" FontSize="18" FontWeight="SemiBold"/>
-                            <TextBlock Text="输入网页地址，勾选识别到的图片或视频进行下载；所需环境可在窗口内检测并安装。"
-                                       Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,20" LineHeight="23"/>
-                            <Button Content="打开网页资源窗口" Click="OpenWebResources" Style="{DynamicResource ToolboxPrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0"/>
-                        </StackPanel>
+                <StackPanel Margin="28,24,28,20">
+                    <TextBlock Text="网页资源下载" Style="{DynamicResource ToolboxPageTitleStyle}"/>
+                    <TextBlock Text="在独立窗口浏览网页，查找并保存图片和视频" Style="{DynamicResource ToolboxPageSubtitleStyle}"/>
+                    <Border Style="{DynamicResource ToolboxCardStyle}" Margin="0,20,0,0" Padding="32,36">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="从网页提取资源" FontSize="21" FontWeight="SemiBold"/>
+                                <TextBlock Text="打开下载窗口，输入网址后从识别结果中勾选要保存的内容。首次使用可在窗口内检测并安装所需组件。"
+                                           Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap" Margin="0,10,0,24"
+                                           LineHeight="23" MaxWidth="395" HorizontalAlignment="Left"/>
+                                <Button Click="OpenWebResources" Style="{DynamicResource ToolboxPrimaryButtonStyle}" HorizontalAlignment="Left"
+                                        Margin="0" Padding="18,11" AutomationProperties.Name="打开网页资源窗口">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="打开网页资源窗口"/>
+                                        <Path Data="M3,11 L13,1 M4,1 H13 V10" Stroke="{DynamicResource ToolboxAccentTextBrush}"
+                                              StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <Viewbox Grid.Column="1" MaxWidth="300" IsHitTestVisible="False" Margin="20,0,0,0">
+                                <Canvas Width="260" Height="178">
+                                    <Ellipse Canvas.Left="31" Canvas.Top="8" Width="202" Height="166" Fill="{DynamicResource ToolboxAccentSurfaceBrush}"/>
+                                    <Path Data="M8,61 h12 M14,55 v12 M228,36 h12 M234,30 v12 M34,138 h8 M38,134 v8"
+                                          StrokeThickness="2" Stroke="{DynamicResource ToolboxAccentBrush}" Opacity="0.5"/>
+                                    <Border Canvas.Left="48" Canvas.Top="28" Width="165" Height="115" CornerRadius="13" Background="{DynamicResource ToolboxAccentBrush}" Opacity="0.14"/>
+                                    <Border Canvas.Left="42" Canvas.Top="20" Width="165" Height="115" CornerRadius="12"
+                                            Background="{DynamicResource ToolboxSurfaceBrush}" BorderBrush="{DynamicResource ToolboxAccentBrush}" BorderThickness="2"/>
+                                    <Path Data="M42,45 H207 M144,65 H187 M144,78 H178 M144,91 H169" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="2" Opacity="0.5"/>
+                                    <Path Data="M57,33 h0.5 M67,33 h0.5 M77,33 h0.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="5" Stroke="{DynamicResource ToolboxAccentBrush}"/>
+                                    <Rectangle Canvas.Left="59" Canvas.Top="60" Width="71" Height="57" RadiusX="5" RadiusY="5" Fill="{DynamicResource ToolboxAccentSurfaceBrush}"/>
+                                    <Path Data="M59,104 L82,82 95,96 105,86 130,108 V112 Q130,117 125,117 H64 Q59,117 59,112 Z" Fill="{DynamicResource ToolboxAccentBrush}" Opacity="0.64"/>
+                                    <Ellipse Canvas.Left="104" Canvas.Top="68" Width="11" Height="11" Fill="{DynamicResource ToolboxAccentBrush}"/>
+                                    <Ellipse Canvas.Left="158" Canvas.Top="94" Width="68" Height="68" Fill="{DynamicResource ToolboxAccentFillBrush}"/>
+                                    <Path Data="M192,110 V135 M181,124 L192,135 203,124 M177,141 V145 H207 V141" Stroke="{DynamicResource ToolboxAccentTextBrush}"
+                                          StrokeThickness="4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
                     </Border>
                 </StackPanel>
             </DataTemplate>
@@ -84,47 +124,116 @@
     <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Border Background="{DynamicResource ToolboxSidebarBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,0,1,0">
-            <Grid Margin="18,28,18,20">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Grid Margin="4,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <Border Background="{DynamicResource ToolboxAccentFillBrush}" CornerRadius="12" Width="40" Height="40">
-                        <Image x:Name="BrandIcon" Source="Assets/baoge-toolbox-icon.png" Width="40" Height="40"
-                               RenderOptions.BitmapScalingMode="HighQuality"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+            <Grid Margin="14,24,14,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="10,0,0,20">
+                    <Image x:Name="BrandIcon" Source="Assets/baoge-toolbox-icon.png" Width="44" Height="44"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="宝哥工具箱" FontSize="20" FontWeight="SemiBold"/>
-                        <TextBlock Text="Windows 实用工具" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,3,0,0"/>
+                        <TextBlock Text="ToolsBox for Windows" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,2,0,0"/>
                     </StackPanel>
-                </Grid>
-                <TextBlock Grid.Row="1" Text="全部工具" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="12,30,0,7"/>
-                <StackPanel Grid.Row="2">
-                    <RadioButton x:Name="PortNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowPortMonitorCommand}" IsChecked="{Binding IsPortMonitorSelected, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE968;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="端口监控" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="FileNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowFileUnlockerCommand}" IsChecked="{Binding IsFileUnlockerSelected, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="文件解除占用" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NetworkNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowNetworkTrafficCommand}" IsChecked="{Binding IsNetworkTrafficSelected, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="网络流量" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="CountdownNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowWorkCountdownCommand}" IsChecked="{Binding IsWorkCountdownSelected, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE823;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="下班倒计时" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="WebResourcesNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowWebResourcesCommand}" IsChecked="{Binding IsWebResourcesSelected, Mode=OneWay}" Click="OpenWebResources">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="网页资源下载" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="LotteryNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools" Command="{Binding ShowLotteryCommand}" IsChecked="{Binding IsLotterySelected, Mode=OneWay}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80A;" Style="{StaticResource NavigationIcon}"/><TextBlock Text="双色球统计" VerticalAlignment="Center"/></StackPanel>
-                    </RadioButton>
                 </StackPanel>
-                <StackPanel Grid.Row="3">
-                    <Button x:Name="ThemeToggleButton" Click="OnToggleTheme" Margin="0,12,0,16" HorizontalContentAlignment="Left" ToolTip="切换浅色或深色外观">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock x:Name="ThemeToggleLabel" Text="切换为深色"/></StackPanel>
+                <ScrollViewer x:Name="ToolNavigationScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="系统工具" Style="{StaticResource ToolGroupTitle}"/>
+                        <RadioButton x:Name="PortNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                     Command="{Binding ShowPortMonitorCommand}" IsChecked="{Binding IsPortMonitorSelected, Mode=OneWay}"
+                                     AutomationProperties.Name="端口监控" Tag="M4,3 H18 Q20,3 20,5 V9 Q20,11 18,11 H4 Q2,11 2,9 V5 Q2,3 4,3 Z M6,7 H6.5 M10,7 H15.5 M11,11 V15 M3,17 H8 M14,17 H19 M9,15 H13 V19 H9 Z">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="端口监控" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="FileNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                     Command="{Binding ShowFileUnlockerCommand}" IsChecked="{Binding IsFileUnlockerSelected, Mode=OneWay}"
+                                     AutomationProperties.Name="文件解除占用" Tag="M11,18 H5 Q3,18 3,16 V6 Q3,4 5,4 H9 L11,7 H17 Q19,7 19,9 V10 M13,14 H20 V20 H13 Z M15,14 V12 A2,2 0 0 1 19,12">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="文件解除占用" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NetworkNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                     Command="{Binding ShowNetworkTrafficCommand}" IsChecked="{Binding IsNetworkTrafficSelected, Mode=OneWay}"
+                                     AutomationProperties.Name="网络流量" Tag="M2,17 V5 M2,17 Q2,19 4,19 H20 M5,13 L9,9 12,12 19,5 M14,5 H19 V10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="网络流量" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <StackPanel x:Name="ExtendedToolsPanel" Visibility="{Binding ShowExtendedTools, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="扩展工具" Style="{StaticResource ToolGroupTitle}" Margin="14,12,0,7"/>
+                            <RadioButton x:Name="CountdownNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                         Command="{Binding ShowWorkCountdownCommand}" IsChecked="{Binding IsWorkCountdownSelected, Mode=OneWay}"
+                                         AutomationProperties.Name="下班倒计时" Tag="M19.5,11 A8.5,8.5 0 1 1 2.5,11 A8.5,8.5 0 1 1 19.5,11 M11,6 V11 L15,13">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="下班倒计时" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="WebResourcesNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                         Command="{Binding ShowWebResourcesCommand}" IsChecked="{Binding IsWebResourcesSelected, Mode=OneWay}" Click="OpenWebResources"
+                                         AutomationProperties.Name="网页资源下载" Tag="M11,3 V14 M6,9 L11,14 16,9 M3,14 V17 Q3,19 5,19 H17 Q19,19 19,17 V14" ToolTip="在独立窗口打开网页资源下载">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="网页资源下载" VerticalAlignment="Center"/>
+                                    <Path Data="M1,9 L9,1 M2,1 H9 V8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.4" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="LotteryNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                         Command="{Binding ShowLotteryCommand}" IsChecked="{Binding IsLotterySelected, Mode=OneWay}"
+                                         AutomationProperties.Name="双色球统计" Tag="M10,7 A4,4 0 1 1 2,7 A4,4 0 1 1 10,7 M20,7 A4,4 0 1 1 12,7 A4,4 0 1 1 20,7 M15,16 A4,4 0 1 1 7,16 A4,4 0 1 1 15,16">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="双色球统计" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="YuYuFishNavigation" Style="{StaticResource ToolNavigationStyle}" GroupName="Tools"
+                                         Command="{Binding ShowYuYuFishCommand}" IsChecked="{Binding IsYuYuFishSelected, Mode=OneWay}"
+                                         AutomationProperties.Name="予与鱼" Tag="M6,5 H16 Q19,5 19.5,9 L20.5,15 Q21,20 17,17 L14.5,14.5 H7.5 L5,17 Q1,20 1.5,15 L2.5,9 Q3,5 6,5 Z M5,10 H9 M7,8 V12 M14,11 H14.3 M16.5,9 H16.8">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="予与鱼" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2">
+                    <Button x:Name="ThemeToggleButton" Click="OnToggleTheme" Margin="0,10,0,10" HorizontalContentAlignment="Stretch"
+                            Height="44" Background="{DynamicResource ToolboxSurfaceBrush}" BorderThickness="0"
+                            Tag="{DynamicResource ToolboxIsDarkTheme}" ToolTip="切换浅色或深色外观">
+                        <DockPanel>
+                            <Border Width="34" Height="20" CornerRadius="10" DockPanel.Dock="Right">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource ToolboxMutedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ToolboxAccentFillBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource ToolboxAccentTextBrush}" Margin="3,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="HorizontalAlignment" Value="Left"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                            </Border>
+                            <Path Data="M7,1 A8,8 0 1 0 17,11 A8,8 0 0 1 7,1 Z" Stroke="{DynamicResource ToolboxTextBrush}"
+                                  StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="4,0,13,0"/>
+                            <TextBlock Text="深色模式" VerticalAlignment="Center"/>
+                        </DockPanel>
                     </Button>
-                    <Border BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,1,0,0" Padding="12,14,0,0">
-                        <StackPanel><TextBlock x:Name="VersionLabel" FontSize="12"/><TextBlock Text="让日常操作更轻松" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,5,0,0"/></StackPanel>
-                    </Border>
+                    <DockPanel Margin="12,0" TextElement.Foreground="{DynamicResource ToolboxMutedBrush}" TextElement.FontSize="12">
+                        <TextBlock Text="当前版本"/>
+                        <TextBlock x:Name="VersionLabel" HorizontalAlignment="Right"/>
+                    </DockPanel>
                 </StackPanel>
             </Grid>
         </Border>

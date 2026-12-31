@@ -4,69 +4,145 @@
              AllowDrop="True" PreviewDragOver="OnPreviewDragOver" PreviewDrop="OnDrop"
              Background="{DynamicResource ToolboxBackgroundBrush}" Foreground="{DynamicResource ToolboxTextBrush}">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <Style x:Key="TableCellText" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="IdentifierText" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+            <Setter Property="FontFamily" Value="Consolas"/>
+        </Style>
+        <Style x:Key="PermissionText" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+            <Setter Property="Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAccessLimited}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource ToolboxWarningTextBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="28,28,28,20">
+    <Grid Margin="28,24,28,20">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="文件解除占用" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxTextBrush}"/>
-            <TextBlock Text="检测文件或文件夹的占用进程，并按需解除占用" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,6,0,0"/>
+            <TextBlock Text="文件解除占用" Style="{DynamicResource ToolboxPageTitleStyle}"/>
+            <TextBlock Text="查找占用文件的进程，确认后可结束进程或关闭句柄" Style="{DynamicResource ToolboxPageSubtitleStyle}"/>
         </StackPanel>
-        <Grid Grid.Row="1" Margin="0,22,0,12">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBox Text="{Binding PathText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditPath}" VerticalContentAlignment="Center" ToolTip="输入文件或文件夹完整路径"/>
-            <Button Grid.Column="1" Content="选择文件" Click="OnBrowseFile" IsEnabled="{Binding CanEditPath}"/><Button Grid.Column="2" Content="选择文件夹" Click="OnBrowseFolder" IsEnabled="{Binding CanEditPath}"/>
-            <Button Grid.Column="3" Content="检测占用" Command="{Binding ScanCommand}" Style="{DynamicResource ToolboxPrimaryButtonStyle}"/>
-            <Button Grid.Column="4" Content="管理员扫描" Command="{Binding ElevatedScanCommand}"/>
+        <Grid Grid.Row="1" Margin="0,20,0,12">
+            <Rectangle RadiusX="12" RadiusY="12" Fill="{DynamicResource ToolboxAccentSurfaceBrush}"/>
+            <Rectangle RadiusX="12" RadiusY="12" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeDashArray="5 4" Opacity="0.45"/>
+            <DockPanel Margin="18,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="选择文件" Click="OnBrowseFile" IsEnabled="{Binding CanEditPath}"/>
+                    <Button Content="选择文件夹" Click="OnBrowseFolder" IsEnabled="{Binding CanEditPath}"/>
+                </StackPanel>
+                <Canvas Width="58" Height="48" Margin="0,0,14,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Path Fill="{DynamicResource ToolboxAccentBrush}" Opacity="0.25"
+                          Data="M4,38 V12 Q4,8 8,8 H20 L25,13 H46 Q50,13 50,17 V38 Q50,42 46,42 H8 Q4,42 4,38Z"/>
+                    <Path Fill="{DynamicResource ToolboxSurfaceBrush}" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                          Data="M14,30 V6 Q14,3 17,3 H36 L43,10 V30 Z M36,3 V10 H43"/>
+                    <Path Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M21,10 H30 M21,15 H36"/>
+                    <Path Fill="{DynamicResource ToolboxAccentFillBrush}"
+                          Data="M4,39 L9,23 Q10,20 14,20 H51 Q55,20 54,24 L49,39 Q48,42 44,42 H7 Q3,42 4,39Z"/>
+                    <Path Stroke="{DynamicResource ToolboxAccentTextBrush}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M29,26 V36 M24,31 L29,36 34,31"/>
+                </Canvas>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="拖入单个文件或文件夹" Style="{DynamicResource ToolboxSectionTitleStyle}"/>
+                    <TextBlock Text="松开后自动检测，文件夹会扫描全部子项" FontSize="12" Margin="0,4,0,0" Foreground="{DynamicResource ToolboxMutedBrush}"/>
+                </StackPanel>
+            </DockPanel>
         </Grid>
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" Background="{DynamicResource ToolboxInfoSurfaceBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,16">
-            <TextBlock Text="可将单个文件或文件夹直接拖到此窗口，放下后会自动识别并扫描。文件夹会包含全部子项。" Foreground="{DynamicResource ToolboxInfoTextBrush}" TextWrapping="Wrap"/>
-        </Border>
-        <Border Grid.Row="3" Background="{DynamicResource ToolboxSurfaceBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="4">
-            <DataGrid ItemsSource="{Binding Entries}" Style="{DynamicResource ToolboxDataGridStyle}" AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False" GridLinesVisibility="Horizontal" BorderThickness="0" RowHeaderWidth="0" AlternatingRowBackground="{DynamicResource ToolboxHoverBrush}" ColumnHeaderHeight="42" RowHeight="40">
-                <DataGrid.Columns>
-                    <DataGridTemplateColumn Width="80" MinWidth="80" CanUserSort="False">
-                        <DataGridTemplateColumn.HeaderTemplate>
-                            <DataTemplate>
-                                <CheckBox Content="全选" IsThreeState="True"
-                                          IsChecked="{Binding DataContext.AllSelected, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"
-                                          Command="{Binding DataContext.ToggleSelectAllCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                          IsEnabled="{Binding DataContext.CanSelectEntries, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.HeaderTemplate>
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          IsEnabled="{Binding DataContext.CanSelectEntries, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程" Binding="{Binding ProcessName}" IsReadOnly="True" Width="130" MinWidth="130"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="PID" Binding="{Binding ProcessId}" IsReadOnly="True" Width="75" MinWidth="75"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="占用路径" Binding="{Binding LockedPath}" IsReadOnly="True" Width="*" MinWidth="240"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="句柄" Binding="{Binding HandleDisplay}" IsReadOnly="True" Width="90" MinWidth="90"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="权限" Binding="{Binding PermissionDisplay}" IsReadOnly="True" Width="85" MinWidth="85"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程路径" Binding="{Binding ProcessPath}" IsReadOnly="True" Width="220" MinWidth="220"/>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Grid Grid.Row="2" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="TargetPath" Text="{Binding PathText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditPath}"
+                     ToolTip="输入文件或文件夹完整路径" AutomationProperties.Name="文件或文件夹路径"/>
+            <TextBlock Text="输入文件或文件夹的完整路径" IsHitTestVisible="False" Margin="13,0" VerticalAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=TargetPath}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button Grid.Column="1" Content="检测占用" Command="{Binding ScanCommand}" Style="{DynamicResource ToolboxPrimaryButtonStyle}"/>
+            <Button Grid.Column="2" Content="管理员扫描" Command="{Binding ElevatedScanCommand}"/>
+        </Grid>
+        <Border Grid.Row="3" Style="{DynamicResource ToolboxCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Padding="18,13" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ToolboxBorderBrush}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ToolboxMutedBrush}">
+                            <Run Text="已选 "/><Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxAccentBrush}"/><Run Text=" 条记录，涉及 "/><Run Text="{Binding SelectedProcessCount, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxAccentBrush}"/><Run Text=" 个进程"/>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="占用记录" Style="{DynamicResource ToolboxSectionTitleStyle}"/>
+                            <Border Style="{DynamicResource ToolboxCountBadgeStyle}"><TextBlock Text="{Binding Entries.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <DataGrid Grid.Row="1" Margin="0,0,0,8" ItemsSource="{Binding Entries}" Style="{DynamicResource ToolboxDataGridStyle}"
+                          AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False" RowHeight="44">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="88" MinWidth="88" CanUserSort="False">
+                            <DataGridTemplateColumn.HeaderTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="全选" IsThreeState="True"
+                                              IsChecked="{Binding DataContext.AllSelected, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}"
+                                              Command="{Binding DataContext.ToggleSelectAllCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                              IsEnabled="{Binding DataContext.CanSelectEntries, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.HeaderTemplate>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{Binding LockedPath}"
+                                              IsEnabled="{Binding DataContext.CanSelectEntries, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程" Binding="{Binding ProcessName}" IsReadOnly="True" Width="130" MinWidth="130"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource IdentifierText}" Header="PID" Binding="{Binding ProcessId}" IsReadOnly="True" Width="75" MinWidth="75"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="占用路径" Binding="{Binding LockedPath}" IsReadOnly="True" Width="*" MinWidth="240"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource IdentifierText}" Header="句柄" Binding="{Binding HandleDisplay}" IsReadOnly="True" Width="100" MinWidth="100"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource PermissionText}" Header="权限" Binding="{Binding PermissionDisplay}" IsReadOnly="True" Width="88" MinWidth="88"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程路径" Binding="{Binding ProcessPath}" IsReadOnly="True" Width="220" MinWidth="220"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="1" Margin="0,40,0,18" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Entries.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Path Stroke="{DynamicResource ToolboxMutedBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          HorizontalAlignment="Center" Margin="0,0,0,8" Data="M2,3 H16 M2,10 H10 M2,17 H7 M22,21 L28,27 M24,16 A7,7 0 1 1 10,16 A7,7 0 1 1 24,16"/>
+                    <TextBlock Foreground="{DynamicResource ToolboxMutedBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="暂无占用记录"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Text" Value="正在检测占用…"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
         </Border>
         <Grid Grid.Row="4" Margin="0,12,0,8">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap"/>
-                <TextBlock Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,6,0,0">
-                    <Run Text="已选 "/><Run Text="{Binding SelectedCount, Mode=OneWay}"/><Run Text=" 条记录，涉及 "/><Run Text="{Binding SelectedProcessCount, Mode=OneWay}"/><Run Text=" 个进程"/>
-                </TextBlock>
-            </StackPanel>
+            <TextBlock Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center" Margin="2,0,12,0" Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap"/>
             <Button Grid.Column="1" Content="强制结束所选进程" HorizontalAlignment="Right" Click="OnTerminateProcesses" IsEnabled="{Binding CanActOnSelectedEntries}" Style="{DynamicResource ToolboxDangerButtonStyle}" ToolTip="只强制结束确认清单中的进程，不递归结束子进程；未保存数据可能丢失。"/>
         </Grid>
         <Expander Grid.Row="5" Header="高级危险操作" IsExpanded="{Binding IsAdvancedExpanded}" Foreground="{DynamicResource ToolboxDangerTextBrush}">
-            <Border Background="{DynamicResource ToolboxWarningSurfaceBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,8,0,0">
+            <Border Background="{DynamicResource ToolboxWarningSurfaceBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,6,0,0">
                 <DockPanel LastChildFill="True"><Button Content="强制关闭所选句柄" DockPanel.Dock="Right" HorizontalAlignment="Right" Click="OnCloseHandles" IsEnabled="{Binding CanActOnSelectedEntries}" Style="{DynamicResource ToolboxDangerButtonStyle}"/><TextBlock Text="强制关闭句柄可能使占用程序崩溃或损坏未保存数据。" Foreground="{DynamicResource ToolboxWarningTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/></DockPanel>
             </Border>
         </Expander>

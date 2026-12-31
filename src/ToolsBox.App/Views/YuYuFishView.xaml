@@ -1,0 +1,205 @@
+<UserControl x:Class="ToolsBox.App.Views.YuYuFishView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:game="clr-namespace:ToolsBox.App.YuYuFish"
+             UseLayoutRounding="True" SnapsToDevicePixels="True"
+             Foreground="{DynamicResource ToolboxTextBrush}" Background="{DynamicResource ToolboxBackgroundBrush}">
+    <UserControl.Resources>
+        <!-- A game-local palette: the host application's theme remains independent. -->
+        <SolidColorBrush x:Key="ToolboxBackgroundBrush" Color="#17171C"/>
+        <SolidColorBrush x:Key="ToolboxSurfaceBrush" Color="#222228"/>
+        <SolidColorBrush x:Key="ToolboxTextBrush" Color="#E5DDCC"/>
+        <SolidColorBrush x:Key="ToolboxMutedBrush" Color="#BDB6A7"/>
+        <SolidColorBrush x:Key="ToolboxBorderBrush" Color="#4C463E"/>
+        <SolidColorBrush x:Key="ToolboxInputBorderBrush" Color="#716451"/>
+        <SolidColorBrush x:Key="ToolboxHoverBrush" Color="#35312B"/>
+        <SolidColorBrush x:Key="ToolboxSelectionBrush" Color="#3C3327"/>
+        <SolidColorBrush x:Key="ToolboxAccentBrush" Color="#D5B879"/>
+        <SolidColorBrush x:Key="ToolboxAccentFillBrush" Color="#B49761"/>
+        <SolidColorBrush x:Key="ToolboxAccentTextBrush" Color="#17171C"/>
+        <Style TargetType="Image">
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="NearestNeighbor"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Style.Triggers>
+                <Trigger Property="Source" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GameButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#E5DDCC"/>
+            <Setter Property="Background" Value="#242326"/>
+            <Setter Property="BorderBrush" Value="#716451"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Frame" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                        <Grid RenderOptions.BitmapScalingMode="NearestNeighbor">
+                            <game:PixelFrame Opacity="0.45"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="#43392B"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Frame" Property="Background" Value="#55452E"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#F1D39A"/><Setter TargetName="Frame" Property="BorderThickness" Value="2"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.54"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource GameButton}"/>
+        <Style x:Key="GameCard" TargetType="Border">
+            <Setter Property="Background" Value="#29272A"/>
+            <Setter Property="BorderBrush" Value="#534B40"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,24,28,24" MaxWidth="1100">
+            <DockPanel Margin="0,0,0,20">
+                <Image Source="{game:GameArt Altar}" Width="60" Height="60" Margin="0,0,14,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="GameTitle" Text="予与鱼" FontSize="28" FontWeight="SemiBold"/>
+                        <Path Data="M0,4 H14 M14,4 L18,0 22,4 18,8 Z M22,4 H36" Stroke="{DynamicResource ToolboxAccentBrush}"
+                              VerticalAlignment="Center" Margin="12,0"/>
+                        <TextBlock Text="遗境手记" FontSize="12" Foreground="{DynamicResource ToolboxAccentBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="自动战斗 · 异界构筑 · 深渊寻宝" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,5,0,0"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center" Margin="18,0,0,0">
+                    <DockPanel HorizontalAlignment="Right">
+                        <Image Source="{game:GameArt Gold}" Width="24" Height="24" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding Wallet}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource ToolboxAccentBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Career}" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,6,0,0"
+                               TextWrapping="Wrap" TextAlignment="Right"/>
+                </StackPanel>
+            </DockPanel>
+            <WrapPanel Margin="0,0,0,8">
+                <TextBlock Text="难度" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                <ComboBox Width="62" ItemsSource="{Binding Tiers}" SelectedItem="{Binding SelectedTier}" IsEnabled="{Binding CanManage}" Margin="0,0,10,6"/>
+                <Button Command="{Binding StartNormalCommand}" Style="{StaticResource GameButton}" Margin="0,0,8,6"
+                        MinWidth="88" Background="#463925" Foreground="#FFE4AE" BorderBrush="{DynamicResource ToolboxAccentBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="{game:GameArt Normal}" Width="24" Height="24" Margin="0,0,7,0"/>
+                        <TextBlock Text="普通副本" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+                <ComboBox Width="112" ItemsSource="{Binding SetChoices}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding TargetSet}" IsEnabled="{Binding CanManage}" Margin="0,0,6,6" ToolTip="异界定向掉落的套装"/>
+                <Button Command="{Binding StartOtherworldCommand}" Margin="0,0,8,6"><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Otherworld}" Width="24" Height="24" Margin="0,0,7,0"/><TextBlock Text="异界副本" VerticalAlignment="Center"/></StackPanel></Button>
+                <Button Command="{Binding StartAbyssCommand}" Margin="0,0,8,6"><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Abyss}" Width="24" Height="24" Margin="0,0,7,0"/><TextBlock Text="深渊 · 1 门票" VerticalAlignment="Center"/></StackPanel></Button>
+                <Button Content="{Binding PauseLabel}" Command="{Binding PauseCommand}" ToolTip="{Binding PauseHint}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,6"/>
+                <Button Content="撤离" Command="{Binding RetreatCommand}" Margin="0,0,0,6" ToolTip="结束本局，保留已有掉落；不退深渊门票"/>
+            </WrapPanel>
+            <Border Background="#1C1B20" BorderBrush="#75624B" BorderThickness="1" Padding="4" Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="12,8,12,12">
+                        <Path Data="M0,5 L5,0 10,5 5,10 Z" Fill="{DynamicResource ToolboxAccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding Status}" Foreground="#D3E1D7" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <Border Background="#13181C">
+                        <Viewbox Stretch="Uniform" MaxHeight="360"><game:PixelBattlefield x:Name="Battlefield" Width="700" Height="360"/></Viewbox>
+                    </Border>
+                    <Grid Margin="12,8,12,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,20,0">
+                            <ProgressBar Value="{Binding Health, Mode=OneWay}" Maximum="{Binding MaxHealth}" Height="8" Foreground="#AC6C60" Background="#3A2D2D"/>
+                            <TextBlock Text="{Binding HealthText}" Foreground="#C7D9CE" Margin="0,5,0,0" FontSize="12"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding StatsText}" Foreground="#C7D9CE" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Rewards}" Margin="0,0,0,6">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding ChooseCommand}" Margin="0,0,8,6" HorizontalContentAlignment="Stretch" Padding="12">
+                            <StackPanel><Image Source="{game:GameArt Skill}" Width="32" Height="32" HorizontalAlignment="Left" Margin="0,0,0,8"/><TextBlock Text="{Binding Reward.Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Reward.Description}" TextWrapping="Wrap" FontSize="12" Margin="0,7,0,0"/></StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <WrapPanel Margin="0,0,0,8">
+                <CheckBox Content="挂机：自动选祝福并连刷普通副本" IsChecked="{Binding AutoContinue}" VerticalAlignment="Center" Margin="0,0,16,6" ToolTip="自动选择第一项祝福；深渊不自动再次入场；切换工具会暂停"/>
+                <Button Content="5 碎片换门票" Command="{Binding ExchangeCommand}" Margin="0,0,8,6"/>
+                <Button Content="{Binding TrainingLabel}" Command="{Binding TrainCommand}" Margin="0,0,8,6" ToolTip="永久攻击 +2、生命 +12；最多 30 次"/>
+                <Button Content="保存 / 重试" Command="{Binding SaveCommand}" Margin="0,0,0,6"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding SaveStatus}" TextWrapping="Wrap" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,0,12" ToolTip="{Binding SavePath}"/>
+            <TabControl>
+                <TabItem><TabItem.Header><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Weapon}" Width="20" Height="20" Margin="0,0,6,0"/><TextBlock Text="九槽装备" VerticalAlignment="Center"/></StackPanel></TabItem.Header>
+                    <StackPanel Margin="12" TextElement.Foreground="{DynamicResource ToolboxTextBrush}">
+                        <TextBlock Text="{Binding BuildText}" FontWeight="SemiBold" LineHeight="24"/>
+                        <TextBlock Text="{Binding BuffText}" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,4,0,12"/>
+                        <ItemsControl ItemsSource="{Binding Equipment}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource GameCard}" Padding="10" Margin="0,0,8,8">
+                                        <StackPanel>
+                                            <Grid HorizontalAlignment="Left" Margin="0,0,0,8">
+                                                <Image Source="{game:GameArt Frame}" Width="64" Height="64" Stretch="Fill"/>
+                                                <Image Source="{Binding Icon}" Opacity="{Binding IconOpacity}" Width="40" Height="40"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Slot}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11"/>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Margin="0,5,0,8"/>
+                                            <Button Content="卸下" Command="{Binding UnequipCommand}" HorizontalAlignment="Left" Padding="8,3" FontSize="11" Margin="0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="战斗、暂停及祝福选择期间不能换装；通关或撤离后可管理装备。" Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap" FontSize="12"/>
+                    </StackPanel>
+                </TabItem>
+                <TabItem><TabItem.Header><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Inventory}" Width="20" Height="20" Margin="0,0,6,0"/><TextBlock Text="装备背包" VerticalAlignment="Center"/></StackPanel></TabItem.Header>
+                    <StackPanel Margin="12" TextElement.Foreground="{DynamicResource ToolboxTextBrush}">
+                        <TextBlock Text="每种装备保留一件；重复掉落自动换金币，重复史诗另得 1 碎片。装备后会替换同槽部件。" TextWrapping="Wrap" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,0,12"/>
+                        <ItemsControl ItemsSource="{Binding Inventory}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource GameCard}" Margin="0,0,0,8" Padding="12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <Image Source="{Binding Icon}" Width="40" Height="40" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="0,4,0,4"/>
+                                                <TextBlock Text="{Binding Item.Description}" TextWrapping="Wrap" FontSize="12"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <Button Content="装备" Command="{Binding EquipCommand}" Margin="0,0,0,6"/>
+                                                <Button Content="分解" Command="{Binding SalvageCommand}" Margin="0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </TabItem>
+                <TabItem><TabItem.Header><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Journal}" Width="20" Height="20" Margin="0,0,6,0"/><TextBlock Text="旅途记录" VerticalAlignment="Center"/></StackPanel></TabItem.Header><TextBlock Text="{Binding Journal}" Foreground="{DynamicResource ToolboxTextBrush}" Margin="16" TextWrapping="Wrap" LineHeight="25"/></TabItem>
+                <TabItem><TabItem.Header><StackPanel Orientation="Horizontal"><Image Source="{game:GameArt Book}" Width="20" Height="20" Margin="0,0,6,0"/><TextBlock Text="玩法说明" VerticalAlignment="Center"/></StackPanel></TabItem.Header>
+                    <StackPanel Margin="16" TextElement.Foreground="{DynamicResource ToolboxTextBrush}">
+                        <TextBlock Text="先在普通副本收集装备和金币，再定向刷异界套装，最后用门票挑战深渊。相同难度可重复刷。" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock Text="终焉雷暴：3 件飞行龙卷 → 6 件三重龙卷 → 9 件连锁雷击。&#10;余烬行者：3 件持续火池 → 6 件三段火径 → 9 件炼狱爆燃。&#10;严格按穿戴部位计数，可以 6+3 混搭；史诗散件拥有独立触发效果。" TextWrapping="Wrap" LineHeight="25" Margin="0,0,0,12"/>
+                        <TextBlock Text="普通 Boss 2%、精英 0.3%、异界 Boss 5% 掉门票。普通与异界通关各得 1 碎片，5 碎片可换门票。深渊消耗 1 门票，击败 Boss 必得一件随机部位史诗。" TextWrapping="Wrap" LineHeight="24" Margin="0,0,0,12"/>
+                        <TextBlock Text="掉落、选择奖励和管理装备后立即保存；战斗另每 5 秒保存。切换工具或隐藏窗口会暂停，重新打开默认暂停；没有离线收益。深渊中途退出保留当前战斗，撤离或失败不退门票。" TextWrapping="Wrap" LineHeight="24"/>
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+            <TextBlock Text="场景与图标：lygame · Dark Fantasy 32×32" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,12,0,0">
+                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible"/><Style.Triggers>
+                    <DataTrigger Binding="{Binding Source={x:Static game:DarkFantasyArt.IsEnabled}}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers></Style></TextBlock.Style>
+            </TextBlock>
+            <TextBlock Text="角色：0x72（CC0） · 技能特效：CodeManu（CC BY 4.0）" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap" ToolTip="来源与许可随程序保存在 Licenses/CombatArt.md；动画在运行时切片、缩放和合成。"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,157 @@
+[
+  {
+    "key": "Weapon",
+    "source": "FunctionIcons/Equipment/Broadsword.png",
+    "sha256": "30497c0488b6a07f99b46ca6cdbe9092fb82d2101b6224f94930ff7b20f8d105"
+  },
+  {
+    "key": "Head",
+    "source": "FunctionIcons/Equipment/EnclosedHelmet.png",
+    "sha256": "238b9269d65a5190fc50e8e45f6be76066d4a39e98a031625f0f8e367ab33513"
+  },
+  {
+    "key": "Shoulder",
+    "source": "FunctionIcons/Equipment/ChainPauldron.png",
+    "sha256": "d069fe41ac85b858790d0f555fcec09346432017f332e07a604eba2dc046b4c6"
+  },
+  {
+    "key": "Chest",
+    "source": "FunctionIcons/Equipment/BroadBreastplate.png",
+    "sha256": "69727419e2dafba95e66f6cd4f6092fafb6526b81ecc1f0712e128d2ab9914f0"
+  },
+  {
+    "key": "Belt",
+    "source": "FunctionIcons/Equipment/SquareBuckleBelt.png",
+    "sha256": "b2c1bb95978cf75078db071dc1af58d0af817ca9f3b67d3a11fc928852916caa"
+  },
+  {
+    "key": "Legs",
+    "source": "FunctionIcons/Equipment/LamellarGreaves.png",
+    "sha256": "b2ddd0038f2118d3c5d4ae39aef8c94b9dd02c1a86a09f8e29ac4cbc65cccf67"
+  },
+  {
+    "key": "Boots",
+    "source": "FunctionIcons/Equipment/HeavyBoots.png",
+    "sha256": "6e08dfde32fd0b8b343ee4e1f25f59c7791b8f08dedd90b98a30f4135e93a529"
+  },
+  {
+    "key": "Necklace",
+    "source": "FunctionIcons/Equipment/BoneTokenNecklace.png",
+    "sha256": "ce0438ebc0c44736873c006486b016776020dc0d303140d32878cce7baf1cf7f"
+  },
+  {
+    "key": "Ring",
+    "source": "FunctionIcons/Equipment/GemstoneRing.png",
+    "sha256": "38ac032dbeaf1a6e55d46352f049281bbe0955118f918f50f5a40a5e2b8500c6"
+  },
+  {
+    "key": "Gold",
+    "source": "FunctionIcons/Items&Resources/OldKingGoldCoin.png",
+    "sha256": "7c21b49be3002ae5702eabb443cfa3c659a02c07803fd57d3b475899648bc8e0"
+  },
+  {
+    "key": "Ticket",
+    "source": "FunctionIcons/Items&Resources/RitualScroll.png",
+    "sha256": "8bd033c4cdb674e072430d9b27b80164402683fb379a2692b3d9812002aeb0e2"
+  },
+  {
+    "key": "Fragment",
+    "source": "FunctionIcons/Items&Resources/SoulFragment.png",
+    "sha256": "1a3803b8bf4a12f3576bac136fde18f3f891f0621f222442c352ebc11337dbca"
+  },
+  {
+    "key": "Inventory",
+    "source": "FunctionIcons/System&Interaction/EquipmentInventory.png",
+    "sha256": "986926e8135761b253d86b6bacf9087f781ed561693d3e01d47eaa48bf3e1c85"
+  },
+  {
+    "key": "Journal",
+    "source": "FunctionIcons/System&Interaction/QuestLog.png",
+    "sha256": "e53c3240017b72ba9b573d01f56e4342109e39fd8338d00e2996a84c7b369a2a"
+  },
+  {
+    "key": "Save",
+    "source": "FunctionIcons/System&Interaction/SaveGame.png",
+    "sha256": "61d4b5dec8c73d9cb36c7ef6740027d1b6c6cec494ad0a20d089e0c099a5bffc"
+  },
+  {
+    "key": "Normal",
+    "source": "FunctionIcons/System&Interaction/WorldMap.png",
+    "sha256": "7c993fad13a7b458c48d3e655220ace7147e2b7e5926b093bcba50a7069e86f7"
+  },
+  {
+    "key": "Otherworld",
+    "source": "FunctionIcons/System&Interaction/Teleport.png",
+    "sha256": "9b20b97987711edd31575cdef76526c62d233166d445290e88230f83d6de56ed"
+  },
+  {
+    "key": "Abyss",
+    "source": "FunctionIcons/System&Interaction/Sacrifice.png",
+    "sha256": "5d3862c1592809e37163973a9b4735cee9f4934da91f32e8286494a64b85f42a"
+  },
+  {
+    "key": "Skill",
+    "source": "FunctionIcons/System&Interaction/UnlockSkill.png",
+    "sha256": "38fa5b9ae7f500d5645c87298bfa50bd2ec0bbc52626399e79e4636dec15c1c9"
+  },
+  {
+    "key": "Frame",
+    "source": "UI/Frame1Empty.png",
+    "sha256": "0562c6cca8c699429917771d7b88fd51041688f5ad1f81813f38c0c81546d898"
+  },
+  {
+    "key": "Button",
+    "source": "UI/Button1.png",
+    "sha256": "77fc6ba0f53a6a5f602f0ba7db80889df8b179f591959132e97e0ba3be7cd7bb"
+  },
+  {
+    "key": "Panel",
+    "source": "UI/Panel1.png",
+    "sha256": "3b62dc5d30b9892c57df2845172f1a84608bd703db224396d4a5bb800be6f497"
+  },
+  {
+    "key": "Floor",
+    "source": "Tiles/res/gray_black_dirt_raised_platform_32x32.png",
+    "sha256": "ff479b35ea416868f6d6577bcecc7a0838ae39ad77329533761a4f4d925b284c"
+  },
+  {
+    "key": "Gate",
+    "source": "SceneObjects/AlchemyForbidden/L_demon_bone_door_96x96.png",
+    "sha256": "a7149b78657c095c35c264f88a56bc2e6ebec45647f16e6d8fcb62c8da4a8e27"
+  },
+  {
+    "key": "Arch",
+    "source": "SceneObjects/AlchemyForbidden/L_tusk_arch_96x96.png",
+    "sha256": "448ea0088fa088aa34bdf5695c1151203877bb240e08f941c21ef11baccef2ee"
+  },
+  {
+    "key": "Altar",
+    "source": "SceneObjects/AlchemyForbidden/LM_forbidden_seal_altar_64x64.png",
+    "sha256": "b24cc488b2d9fffac2a820aeeb53e51f25652219975b959962e19b5b233cfe8d"
+  },
+  {
+    "key": "Crystal",
+    "source": "SceneObjects/AlchemyForbidden/LM_rift_stone_pedestal_64x64.png",
+    "sha256": "2a97b295782ad8b6638348c8969f3dbd923e7855fce59db0de98fb64090bd52b"
+  },
+  {
+    "key": "Pillar",
+    "source": "SceneObjects/AlchemyForbidden/LM_spine_pillar_64x64.png",
+    "sha256": "3eda5478867c52152179b439dce76862d78a335a0c2f637fcf0ff83c74a31191"
+  },
+  {
+    "key": "Bones",
+    "source": "SceneObjects/AlchemyForbidden/M_demon_skull_pile_64x64.png",
+    "sha256": "449a1925cbc9fe369e1905c8c6b793b8d0f1bad9d210331a145105d1bfb6e266"
+  },
+  {
+    "key": "Book",
+    "source": "SceneObjects/AlchemyForbidden/M_floating_forbidden_tome_64x64.png",
+    "sha256": "5f2945ad5693bac0ae584d5b6f1dedc3823e6b33239b00cdfd099bfbb6ae3b1c"
+  },
+  {
+    "key": "Candle",
+    "source": "SceneObjects/AlchemyForbidden/S_ritual_candle_32x32.png",
+    "sha256": "864acd9c7f2cdcf414d5a284103da7dbc057460f3f9f82499e5a639331dcea51"
+  }
+]

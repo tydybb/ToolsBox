@@ -13,3 +13,6 @@ obj/
 # Private legacy artwork: retained locally, not licensed for public distribution.
 /src/ToolsBox.App/Assets/Countdown/*.png
 /TestResults/
+
+# lygame artwork is local-only; the upstream license forbids asset redistribution.
+/src/ToolsBox.App/Assets/YuYuFish/DarkFantasy/

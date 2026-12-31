@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="设置上传限速" Width="540" Height="380" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource ToolboxBackgroundBrush}" ShowInTaskbar="False">
-    <Grid Margin="24">
+    <Grid Margin="24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -11,33 +11,42 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <StackPanel>
-            <TextBlock Text="设置上传速度上限" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxTextBrush}"/>
-            <TextBlock x:Name="ApplicationText" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
-        </StackPanel>
-        <Border Grid.Row="1" Background="{DynamicResource ToolboxWarningSurfaceBrush}" CornerRadius="8" Padding="12" Margin="0,16,0,12">
-            <TextBlock Text="当前版本只限制上传速度，不限制下载。规则按程序路径保存，软件重启后仍然生效。"
-                       TextWrapping="Wrap" Foreground="{DynamicResource ToolboxWarningTextBrush}"/>
+        <DockPanel>
+            <Border Background="{DynamicResource ToolboxAccentSurfaceBrush}" CornerRadius="12" Width="46" Height="46" Margin="0,0,14,0">
+                <Path Data="M2,19 A11,11 0 1 1 22,19 M12,15 L18,8 M5,10 L7,11 M12,5 V7 M20,14 H22"
+                      Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="2" StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round" Width="24" Height="20" Stretch="Fill" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel>
+                <TextBlock Text="设置上传速度上限" Style="{DynamicResource ToolboxDialogTitleStyle}"/>
+                <TextBlock x:Name="ApplicationText" Style="{DynamicResource ToolboxPageSubtitleStyle}" TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="{DynamicResource ToolboxInfoSurfaceBrush}" CornerRadius="8" Padding="12,9" Margin="0,14,0,16">
+            <TextBlock Text="仅限制上传速度，下载不受影响。规则按程序路径保存，重启后继续生效。"
+                       TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource ToolboxInfoTextBrush}"/>
         </Border>
-        <StackPanel Grid.Row="2" Orientation="Horizontal">
-            <Button Content="128 KB/s" Tag="128|KB" Click="OnPreset" Margin="0"/>
-            <Button Content="512 KB/s" Tag="512|KB" Click="OnPreset"/>
-            <Button Content="1 MB/s" Tag="1|MB" Click="OnPreset"/>
-            <Button Content="5 MB/s" Tag="5|MB" Click="OnPreset"/>
-        </StackPanel>
-        <Grid Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
-            <TextBox x:Name="ValueTextBox" Text="1" VerticalContentAlignment="Center"/>
-            <ComboBox x:Name="UnitComboBox" Grid.Column="1" Margin="10,0,0,0" SelectedIndex="1">
+        <UniformGrid Grid.Row="2" Columns="4" Margin="-4,0">
+            <Button Content="128 KB/s" Tag="128|KB" Click="OnPreset" Margin="4,0"/>
+            <Button Content="512 KB/s" Tag="512|KB" Click="OnPreset" Margin="4,0"/>
+            <Button Content="1 MB/s" Tag="1|MB" Click="OnPreset" Margin="4,0"/>
+            <Button Content="5 MB/s" Tag="5|MB" Click="OnPreset" Margin="4,0"/>
+        </UniformGrid>
+        <Grid Grid.Row="3" Margin="0,12,0,0" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+            <TextBlock Text="上传上限" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBox x:Name="ValueTextBox" Grid.Column="1" Text="1" AutomationProperties.Name="上传上限" Typography.NumeralAlignment="Tabular"/>
+            <ComboBox x:Name="UnitComboBox" Grid.Column="2" Margin="10,0,0,0" SelectedIndex="1" AutomationProperties.Name="上传速度单位">
                 <ComboBoxItem Content="KB/s" Tag="KB"/>
                 <ComboBoxItem Content="MB/s" Tag="MB"/>
             </ComboBox>
         </Grid>
-        <Grid Grid.Row="4" Margin="0,20,0,0">
+        <Grid Grid.Row="4" Margin="0,14,0,0">
             <Button Content="解除限速" HorizontalAlignment="Left" Click="OnRemove" Style="{DynamicResource ToolboxDangerButtonStyle}" Margin="0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="取消" IsCancel="True"/>
-                <Button Content="应用" Click="OnApply" IsDefault="True" Style="{DynamicResource ToolboxPrimaryButtonStyle}"/>
+                <Button Content="取消" IsCancel="True" MinWidth="88"/>
+                <Button Content="应用" Click="OnApply" IsDefault="True" MinWidth="88" Style="{DynamicResource ToolboxPrimaryButtonStyle}"/>
             </StackPanel>
         </Grid>
     </Grid>

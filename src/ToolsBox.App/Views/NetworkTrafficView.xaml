@@ -14,10 +14,31 @@
         </Style>
         <Style x:Key="TableCellText" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="TrafficValue" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="UploadRate" TargetType="TextBlock" BasedOn="{StaticResource TrafficValue}">
+            <Setter Property="Foreground" Value="{DynamicResource ToolboxAccentBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding UploadBytesPerSecond}" Value="0">
+                    <Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DownloadRate" TargetType="TextBlock" BasedOn="{StaticResource TrafficValue}">
+            <Setter Property="Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DownloadBytesPerSecond}" Value="0">
+                    <Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="28,28,28,20">
+    <Grid Margin="28,24,28,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -26,110 +47,218 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel>
-            <TextBlock Text="网络流量" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxTextBrush}"/>
-            <TextBlock Text="实时更新流量，已有软件保持原位，新软件追加到底部；支持持久化上传限速" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,6,0,0"/>
-        </StackPanel>
+        <DockPanel>
+            <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="12,6" CornerRadius="16">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource ToolboxSurfaceBrush}"/>
+                        <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMonitoring}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource ToolboxSuccessSurfaceBrush}"/>
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{Binding Foreground, ElementName=MonitoringState}"/>
+                    <TextBlock x:Name="MonitoringState" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="未监控"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMonitoring}" Value="True"><Setter Property="Text" Value="监控中"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <StackPanel>
+                <TextBlock Text="网络流量" Style="{DynamicResource ToolboxPageTitleStyle}"/>
+                <TextBlock Text="查看各软件的实时速率与累计流量，按需设置长期生效的上传限速" Style="{DynamicResource ToolboxPageSubtitleStyle}"/>
+            </StackPanel>
+        </DockPanel>
 
-        <Grid Grid.Row="1" Margin="0,22,0,14">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="开始监控" Command="{Binding StartCommand}" Style="{DynamicResource ToolboxPrimaryButtonStyle}" Margin="0"/>
-            <Button Grid.Column="1" Content="停止监控" Command="{Binding StopCommand}"/>
-            <TextBox Grid.Column="2" Margin="16,0,0,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="搜索软件名称、程序路径或 PID"/>
-            <CheckBox Grid.Column="3" Margin="16,0,0,0" VerticalAlignment="Center" Content="仅显示有流量" IsChecked="{Binding ShowActiveOnly}"/>
-        </Grid>
+        <DockPanel Grid.Row="1" Margin="0,20,0,16">
+            <Button DockPanel.Dock="Right" Command="{Binding StartCommand}" Style="{DynamicResource ToolboxPrimaryButtonStyle}" AutomationProperties.Name="开始监控">
+                <StackPanel Orientation="Horizontal">
+                    <Path Fill="{DynamicResource ToolboxAccentTextBrush}" Data="M1,0 L11,6 1,12 Z" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="开始监控"/>
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Command="{Binding StopCommand}" AutomationProperties.Name="停止监控">
+                <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource ToolboxTextBrush}" Margin="0,0,8,0"/>
+                    <TextBlock Text="停止监控"/>
+                </StackPanel>
+            </Button>
+            <CheckBox DockPanel.Dock="Right" Margin="18,0,12,0" VerticalAlignment="Center" Content="仅显示有流量" IsChecked="{Binding ShowActiveOnly}"/>
+            <TextBox Style="{DynamicResource ToolboxSearchBoxStyle}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     Tag="搜索软件名称、程序路径或 PID" ToolTip="搜索软件名称、程序路径或 PID" AutomationProperties.Name="搜索软件"/>
+        </DockPanel>
 
         <Border Grid.Row="2" Padding="16" Margin="0,0,0,16" Background="{DynamicResource ToolboxWarningSurfaceBrush}" CornerRadius="10"
                 Visibility="{Binding HasDroppedEvents, Converter={StaticResource BooleanToVisibilityConverter}}">
             <TextBlock Text="事件队列曾发生溢出，当前会话统计可能不完整。" Foreground="{DynamicResource ToolboxWarningTextBrush}" TextWrapping="Wrap"/>
         </Border>
 
-        <Border Grid.Row="3" Background="{DynamicResource ToolboxSurfaceBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="4">
-            <DataGrid ItemsSource="{Binding Items}" Style="{DynamicResource ToolboxDataGridStyle}" AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserAddRows="False" CanUserDeleteRows="False" GridLinesVisibility="Horizontal"
-                      HeadersVisibility="Column" BorderThickness="0" RowHeaderWidth="0"
-                      AlternatingRowBackground="{DynamicResource ToolboxHoverBrush}" ColumnHeaderHeight="42" RowHeight="52"
-                      SelectionMode="Single" SelectionUnit="FullRow">
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow">
-                        <Setter Property="Foreground" Value="{DynamicResource ToolboxTextBrush}"/>
-                        <Setter Property="Background" Value="{DynamicResource ToolboxSurfaceBrush}"/>
-                        <Setter Property="VerticalContentAlignment" Value="Center"/>
-                        <Setter Property="DetailsVisibility" Value="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                        <Style.Triggers>
-                            <Trigger Property="AlternationIndex" Value="1"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/></Trigger>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/></Trigger>
-                            <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxSelectionBrush}"/></Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </DataGrid.RowStyle>
-                <DataGrid.RowDetailsTemplate>
-                    <DataTemplate>
-                        <Border Background="{DynamicResource ToolboxBackgroundBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,1,0,1" Padding="42,12,16,16">
-                            <DataGrid ItemsSource="{Binding Processes}" Style="{DynamicResource ToolboxDataGridStyle}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      CanUserAddRows="False" HeadersVisibility="Column" BorderThickness="0"
-                                      Background="{DynamicResource ToolboxSurfaceBrush}" RowHeaderWidth="0" GridLinesVisibility="Horizontal" RowHeight="38">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="PID" Binding="{Binding ProcessId}" Width="75" MinWidth="75"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程" Binding="{Binding ProcessName}" Width="*" MinWidth="150"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="启动时间" Binding="{Binding StartedAtText}" Width="145" MinWidth="145"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="上传" Binding="{Binding UploadRateText}" Width="105" MinWidth="105"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="下载" Binding="{Binding DownloadRateText}" Width="105" MinWidth="105"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="累计上传" Binding="{Binding TotalUploadText}" Width="105" MinWidth="105"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="累计下载" Binding="{Binding TotalDownloadText}" Width="105" MinWidth="105"/>
-                                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="状态" Binding="{Binding StateText}" Width="70" MinWidth="70"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Border>
-                    </DataTemplate>
-                </DataGrid.RowDetailsTemplate>
-                <DataGrid.Columns>
-                    <DataGridTemplateColumn Width="38" MinWidth="38" CellStyle="{StaticResource ActionCell}">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="▸" Padding="5,1" Margin="2" MinHeight="38" MinWidth="30" ToolTip="展开或收起进程" Click="OnToggleDetails"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="软件" Width="*" MinWidth="220">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Grid Margin="8,4" VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Center"/>
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding ApplicationName}" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxTextBrush}"/>
-                                        <TextBlock Text="{Binding ExecutablePath}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding ExecutablePath}"/>
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="上传" Binding="{Binding UploadRateText}" Width="95" MinWidth="95"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="下载" Binding="{Binding DownloadRateText}" Width="95" MinWidth="95"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="累计上传" Binding="{Binding TotalUploadText}" Width="100" MinWidth="100"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="累计下载" Binding="{Binding TotalDownloadText}" Width="100" MinWidth="100"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程数" Binding="{Binding ProcessCount}" Width="65" MinWidth="65"/>
-                    <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="上传限速" Binding="{Binding LimitText}" Width="115" MinWidth="115"/>
-                    <DataGridTemplateColumn Header="操作" Width="72" MinWidth="72" CellStyle="{StaticResource ActionCell}">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <Button Content="设置" Padding="10,5" Margin="3" IsEnabled="{Binding CanLimit}" Click="OnEditLimit" ToolTip="{Binding LimitWarning}"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+        <Border Grid.Row="3" Style="{DynamicResource ToolboxCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Padding="18,13" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ToolboxBorderBrush}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="展开查看进程详情 · 新软件追加到列表底部" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="软件流量" Style="{DynamicResource ToolboxSectionTitleStyle}"/>
+                            <Border Style="{DynamicResource ToolboxCountBadgeStyle}"><TextBlock Text="{Binding Items.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <DataGrid Grid.Row="1" Margin="0,0,0,8" ItemsSource="{Binding Items}" Style="{DynamicResource ToolboxDataGridStyle}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                          RowHeight="56" SelectionMode="Single" SelectionUnit="FullRow">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Foreground" Value="{DynamicResource ToolboxTextBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource ToolboxSurfaceBrush}"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="DetailsVisibility" Value="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/></Trigger>
+                                <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxSelectionBrush}"/></Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.RowDetailsTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource ToolboxSubtleBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,1,0,1" Padding="44,12,16,16">
+                                <DataGrid ItemsSource="{Binding Processes}" Style="{DynamicResource ToolboxDataGridStyle}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          CanUserAddRows="False" HeadersVisibility="Column" BorderThickness="0"
+                                          Background="{DynamicResource ToolboxSurfaceBrush}" RowHeaderWidth="0" GridLinesVisibility="Horizontal" RowHeight="38">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="PID" Binding="{Binding ProcessId}" Width="75" MinWidth="75"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="进程" Binding="{Binding ProcessName}" Width="*" MinWidth="150"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="启动时间" Binding="{Binding StartedAtText}" Width="164" MinWidth="164"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource UploadRate}" Header="↑ 上传" Binding="{Binding UploadRateText}" Width="105" MinWidth="105"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource DownloadRate}" Header="↓ 下载" Binding="{Binding DownloadRateText}" Width="105" MinWidth="105"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="累计上传" Binding="{Binding TotalUploadText}" Width="98" MinWidth="98"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="累计下载" Binding="{Binding TotalDownloadText}" Width="98" MinWidth="98"/>
+                                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="状态" Binding="{Binding StateText}" Width="78" MinWidth="78"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                        </DataTemplate>
+                    </DataGrid.RowDetailsTemplate>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="44" MinWidth="44" CellStyle="{StaticResource ActionCell}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Padding="0" Margin="6,0,2,0" MinHeight="34" Background="Transparent" BorderBrush="Transparent"
+                                            ToolTip="展开或收起进程" AutomationProperties.Name="展开或收起进程" Click="OnToggleDetails">
+                                        <Path Width="12" Height="12" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="M4,1 L9,6 4,11"/>
+                                                    <Setter Property="Stroke" Value="{DynamicResource ToolboxMutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                            <Setter Property="Data" Value="M1,4 L6,9 11,4"/>
+                                                            <Setter Property="Stroke" Value="{DynamicResource ToolboxAccentBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="软件" Width="*" MinWidth="198">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Grid Width="32" Height="32" HorizontalAlignment="Left">
+                                            <Border Background="{DynamicResource ToolboxAccentSurfaceBrush}" CornerRadius="8">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Source, ElementName=ApplicationIcon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Path Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" Data="M1,1 H17 V15 H1 Z M1,6 H17 M6,6 V15"/>
+                                            </Border>
+                                            <Image x:Name="ApplicationIcon" Source="{Binding Icon}" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding ApplicationName}" FontWeight="SemiBold" Style="{StaticResource TableCellText}"/>
+                                            <TextBlock Text="{Binding ExecutablePath}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="0,2,0,0" Style="{StaticResource TableCellText}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn ElementStyle="{StaticResource UploadRate}" Header="↑ 上传" Binding="{Binding UploadRateText}" Width="98" MinWidth="98"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource DownloadRate}" Header="↓ 下载" Binding="{Binding DownloadRateText}" Width="98" MinWidth="98"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="累计上传" Binding="{Binding TotalUploadText}" Width="95" MinWidth="95"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="累计下载" Binding="{Binding TotalDownloadText}" Width="95" MinWidth="95"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TrafficValue}" Header="进程数" Binding="{Binding ProcessCount}" Width="74" MinWidth="74"/>
+                        <DataGridTextColumn ElementStyle="{StaticResource TableCellText}" Header="上传限速" Binding="{Binding LimitText}" Width="136" MinWidth="136"/>
+                        <DataGridTemplateColumn Header="操作" Width="78" MinWidth="78" CellStyle="{StaticResource ActionCell}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="设置" Padding="10,4" Margin="4,0,12,0" MinHeight="32" IsEnabled="{Binding CanLimit}"
+                                            Click="OnEditLimit" ToolTip="{Binding LimitWarning}" ToolTipService.ShowOnDisabled="True"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="1" Margin="0,40,0,18" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Items.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Canvas Width="72" Height="52" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <Rectangle Canvas.Left="8" Canvas.Top="2" Width="56" Height="36" RadiusX="6" RadiusY="6"
+                                   Fill="{DynamicResource ToolboxAccentSurfaceBrush}" Stroke="{DynamicResource ToolboxInputBorderBrush}" StrokeThickness="1.5"/>
+                        <Path Stroke="{DynamicResource ToolboxInputBorderBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M36,39 V47 M24,47 H48"/>
+                        <Path Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M2,22 H21 L27,15 34,27 43,10 49,22 H70"/>
+                    </Canvas>
+                    <TextBlock Foreground="{DynamicResource ToolboxMutedBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="暂无符合条件的软件"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding SearchText}" Value=""/>
+                                            <Condition Binding="{Binding ShowActiveOnly}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Text" Value="暂无流量数据"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
         </Border>
 
-        <Grid Grid.Row="4" Margin="2,12,2,0">
-            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ToolboxMutedBrush}" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding LastSampleText}" Foreground="{DynamicResource ToolboxMutedBrush}" HorizontalAlignment="Right"/>
-        </Grid>
+        <DockPanel Grid.Row="4" Margin="2,14,2,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding LastSampleText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="16,0,0,0"/>
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+        </DockPanel>
     </Grid>
 </UserControl>

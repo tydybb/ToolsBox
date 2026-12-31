@@ -17,7 +17,12 @@ public sealed class LotteryFavoriteNameDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ComfortAppearance.InitializeDialogWindow(this);
         var panel = new StackPanel { Margin = new Thickness(20) };
-        panel.Children.Add(new TextBlock { Text = "给这组手动输入的号码起个名字（1–40 字）", TextWrapping = TextWrapping.Wrap });
+        var heading = new TextBlock { Text = "保存幸运号码" };
+        heading.SetResourceReference(StyleProperty, "ToolboxDialogTitleStyle");
+        panel.Children.Add(heading);
+        var hint = new TextBlock { Text = "为这组手动输入的号码起个名字（1–40 字）" };
+        hint.SetResourceReference(StyleProperty, "ToolboxPageSubtitleStyle");
+        panel.Children.Add(hint);
         _name = new TextBox { Text = suggestedName, MaxLength = 40, Padding = new Thickness(8), Margin = new Thickness(0,12,0,6) };
         panel.Children.Add(_name);
         var error = new TextBlock();

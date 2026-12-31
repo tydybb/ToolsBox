@@ -30,7 +30,9 @@ public partial class MainWindow : Window
     private bool _entireToolboxExit;
     internal void PrepareForEntireToolboxExit(){_entireToolboxExit=true;_trayExit=true;}
     private bool _trayTipShown;
+#if !TOOLSBOX_LITE
     private Attendance.AttendanceMainIntegration? _attendance;
+#endif
 
     private void OpenWebResources(object sender, RoutedEventArgs e)
     {
@@ -48,11 +50,17 @@ public partial class MainWindow : Window
         }
     }
 
+#if TOOLSBOX_LITE
+    public MainWindow() : this(new WorkCountdownViewModel(startTimer: false))
+    {
+    }
+#else
     public MainWindow() : this(new WorkCountdownViewModel())
     {
         try{_attendance=new Attendance.AttendanceMainIntegration(_viewModel.WorkCountdown);}
         catch(Exception){ /* Never auto-enable attendance if its settings cannot be read. */ }
     }
+#endif
 
     public MainWindow(WorkCountdownViewModel countdown, Action<WorkCountdownViewModel>? showReminder = null)
         : this(countdown, showReminder, null) { }
@@ -223,7 +231,7 @@ public partial class MainWindow : Window
         ComfortAppearance.Apply(this, _isDarkTheme);
         _offWorkReminder?.ApplyTheme(_isDarkTheme);
         _trayIcon?.ApplyTheme(_isDarkTheme);
-        ThemeToggleLabel.Text = _isDarkTheme ? "切换为浅色" : "切换为深色";
+        System.Windows.Automation.AutomationProperties.SetName(ThemeToggleButton, _isDarkTheme ? "切换为浅色" : "切换为深色");
     }
 
     private void OnDropStateChanged(object? sender, PropertyChangedEventArgs e)
@@ -252,7 +260,9 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+#if !TOOLSBOX_LITE
         _attendance?.Dispose();
+#endif
         _viewModel.PropertyChanged -= OnDropStateChanged;
         _viewModel.FileUnlocker.PropertyChanged -= OnDropStateChanged;
         _viewModel.WorkCountdown.OffWorkReached -= OnOffWorkReached;

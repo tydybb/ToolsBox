@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="540" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False"
-        FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True"
+        FontFamily="{DynamicResource ToolboxFont}" FontSize="14" UseLayoutRounding="True"
         Background="{DynamicResource ToolboxBackgroundBrush}"
         Foreground="{DynamicResource ToolboxTextBrush}">
     <Window.Resources>
@@ -25,13 +25,12 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="IconBadge" Width="42" Height="42" CornerRadius="12"
-                        Margin="0,0,14,0" Visibility="Collapsed">
+                <Border x:Name="IconBadge" Width="42" Height="42" CornerRadius="21"
+                        Margin="0,0,12,0" Visibility="Collapsed">
                     <TextBlock x:Name="IconSymbol" FontFamily="Segoe UI" FontWeight="SemiBold"
                                FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock x:Name="DialogHeading" Grid.Column="1" FontSize="20" FontWeight="SemiBold"
-                           Foreground="{DynamicResource ToolboxTextBrush}" VerticalAlignment="Center"
+                <TextBlock x:Name="DialogHeading" Grid.Column="1" Style="{DynamicResource ToolboxDialogTitleStyle}" VerticalAlignment="Center"
                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60"/>
             </Grid>
             <Grid x:Name="DialogBody" Grid.Row="1" Margin="0,18,0,0">
@@ -41,7 +40,7 @@
                 </Grid.ColumnDefinitions>
                 <ScrollViewer x:Name="MessageScrollViewer" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" MaxHeight="420">
-                    <TextBlock x:Name="DialogMessage" TextWrapping="Wrap" LineHeight="24"
+                    <TextBlock x:Name="DialogMessage" TextWrapping="Wrap" LineHeight="24" LineStackingStrategy="BlockLineHeight"
                                Foreground="{DynamicResource ToolboxTextBrush}"/>
                 </ScrollViewer>
                 <Image x:Name="DialogArtwork" Grid.Column="1" Width="180" Height="180"

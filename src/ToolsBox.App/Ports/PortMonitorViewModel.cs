@@ -146,6 +146,7 @@ public sealed class PortMonitorViewModel : ObservableObject, IDisposable
     }
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
+    public bool HasSnapshot => _monitorService.LastRefreshedAt.HasValue;
 
     // App startup prepares the view only. Scanning always requires an explicit user action.
     public Task InitializeAsync() => Task.CompletedTask;
@@ -157,12 +158,14 @@ public sealed class PortMonitorViewModel : ObservableObject, IDisposable
         StatusText = "正在扫描端口…";
         try
         {
+            bool hadSnapshot = HasSnapshot;
             bool refreshed = await _monitorService.RefreshAsync(cancellationToken);
             if (_disposed || cancellationToken.IsCancellationRequested) return;
             ErrorText = _monitorService.LastError;
             if (refreshed)
             {
                 ApplyFilter();
+                if (!hadSnapshot) OnPropertyChanged(nameof(HasSnapshot));
                 LastRefreshText = $"最近刷新：{_monitorService.LastRefreshedAt:HH:mm:ss}";
                 UpdateStatus();
             }

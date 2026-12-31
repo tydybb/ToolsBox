@@ -9,6 +9,7 @@ namespace ToolsBox.App;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private object _currentTool;
+    private readonly Lazy<YuYuFish.YuYuFishViewModel> _yuYuFish = new(() => new());
     private readonly Lazy<Lottery.LotteryViewModel> _lottery = new(() => new());
 
     public MainViewModel(
@@ -28,6 +29,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ShowWorkCountdownCommand = new RelayCommand(() => CurrentTool = WorkCountdown);
         ShowWebResourcesCommand = new RelayCommand(() => CurrentTool = WebResources);
         ShowLotteryCommand = new RelayCommand(() => CurrentTool = Lottery);
+        ShowYuYuFishCommand = new RelayCommand(() => CurrentTool = YuYuFish);
     }
 
     public PortMonitorViewModel PortMonitor { get; }
@@ -38,10 +40,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand ShowWebResourcesCommand { get; }
     public Lottery.LotteryViewModel Lottery => _lottery.Value;
     public RelayCommand ShowLotteryCommand { get; }
+    public YuYuFish.YuYuFishViewModel YuYuFish => _yuYuFish.Value;
+    public RelayCommand ShowYuYuFishCommand { get; }
     public RelayCommand ShowWorkCountdownCommand { get; }
     public RelayCommand ShowPortMonitorCommand { get; }
     public RelayCommand ShowFileUnlockerCommand { get; }
     public RelayCommand ShowNetworkTrafficCommand { get; }
+
+#if TOOLSBOX_LITE
+    public bool ShowExtendedTools => false;
+#else
+    public bool ShowExtendedTools => true;
+#endif
 
     public object CurrentTool
     {
@@ -56,6 +66,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsWorkCountdownSelected));
                 OnPropertyChanged(nameof(IsWebResourcesSelected));
                 OnPropertyChanged(nameof(IsLotterySelected));
+                OnPropertyChanged(nameof(IsYuYuFishSelected));
+                if (_yuYuFish.IsValueCreated && !IsYuYuFishSelected) _yuYuFish.Value.SetActive(false);
             }
         }
     }
@@ -67,6 +79,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsWebResourcesSelected => ReferenceEquals(CurrentTool, WebResources);
     public bool IsLotterySelected => _lottery.IsValueCreated && ReferenceEquals(CurrentTool, _lottery.Value);
 
+    public bool IsYuYuFishSelected => _yuYuFish.IsValueCreated && ReferenceEquals(CurrentTool, _yuYuFish.Value);
+
     public Task InitializeAsync() => PortMonitor.InitializeAsync();
 
     public void Dispose()
@@ -76,5 +90,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         NetworkTraffic.Dispose();
         WorkCountdown.Dispose();
         if (_lottery.IsValueCreated) _lottery.Value.Dispose();
+        if (_yuYuFish.IsValueCreated) _yuYuFish.Value.Dispose();
     }
 }

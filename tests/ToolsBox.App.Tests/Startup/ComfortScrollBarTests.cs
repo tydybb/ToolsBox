@@ -35,7 +35,7 @@ public sealed class ComfortScrollBarTests
         await host.LayoutAsync();
         AssertComfortBar(bar);
         var shape = ThumbShape(bar);
-        Assert.Equal(Color.FromRgb(0x66, 0x75, 0x8A), ((SolidColorBrush)shape.Background).Color);
+        Assert.Equal(Color.FromRgb(0x57, 0x65, 0x81), ((SolidColorBrush)shape.Background).Color);
     });
 
     [Theory]

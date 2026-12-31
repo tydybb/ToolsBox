@@ -11,63 +11,105 @@
         </Style>
         <Style x:Key="PortMonoText" TargetType="TextBlock" BasedOn="{StaticResource PortCellText}">
             <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="13"/>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="28,28,28,20">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Text="端口监控" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="实时查看 TCP / UDP 端口占用，快速找到对应进程" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,6,0,0"/></StackPanel>
-            <Border Grid.Column="1" Padding="12,6" CornerRadius="16" VerticalAlignment="Center">
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel>
+            <Border DockPanel.Dock="Right" Padding="12,6" CornerRadius="16" VerticalAlignment="Center">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="{DynamicResource ToolboxSuccessSurfaceBrush}"/>
-                        <Style.Triggers><DataTrigger Binding="{Binding IsPaused}" Value="True"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/></DataTrigger></Style.Triggers>
+                        <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource ToolboxSurfaceBrush}"/>
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <StackPanel Orientation="Horizontal"><Ellipse Width="6" Height="6" Margin="0,0,7,0"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{DynamicResource ToolboxSuccessTextBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsPaused}" Value="True"><Setter Property="Fill" Value="{DynamicResource ToolboxMutedBrush}"/></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse><TextBlock FontSize="12">
-                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="自动刷新中"/><Setter Property="Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsPaused}" Value="True"><Setter Property="Text" Value="手动刷新模式"/><Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                </TextBlock></StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{Binding Foreground, ElementName=RefreshMode}"/>
+                    <TextBlock x:Name="RefreshMode" FontSize="12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="自动刷新中"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPaused}" Value="True"><Setter Property="Text" Value="手动刷新"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </Border>
-        </Grid>
-        <Grid x:Name="PortSearchToolbar" Grid.Row="1" Margin="0,24,0,20">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <ComboBox x:Name="PortSearchField" Width="116" Margin="0,0,10,0" ItemsSource="{Binding SearchFields}"
+            <StackPanel>
+                <TextBlock Text="端口监控" Style="{DynamicResource ToolboxPageTitleStyle}"/>
+                <TextBlock Text="查看 TCP 和 UDP 端口占用，定位对应进程" Style="{DynamicResource ToolboxPageSubtitleStyle}"/>
+            </StackPanel>
+        </DockPanel>
+        <Grid x:Name="PortSearchToolbar" Grid.Row="1" Margin="0,20,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="PortSearchField" Width="108" Margin="0,0,8,0" ItemsSource="{Binding SearchFields}"
                       DisplayMemberPath="Label" SelectedValuePath="Field" SelectedValue="{Binding SearchField, Mode=TwoWay}"
-                      ToolTip="选择搜索类型；端口和 PID 精确匹配，IP 和名称支持片段匹配" AutomationProperties.Name="端口搜索类型"/>
-            <TextBox x:Name="PortSearchInput" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SearchHint}"
-                     AutomationProperties.Name="端口搜索关键词">
-                <TextBox.Template><ControlTemplate TargetType="TextBox">
-                    <Border x:Name="SearchBorder" Background="{DynamicResource ToolboxSurfaceBrush}" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="1" CornerRadius="8">
-                        <Grid>
-                            <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="38,8,10,8"/>
-                            <TextBlock x:Name="SearchHint" Text="{Binding SearchHint}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="38,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
-                        </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="SearchHint" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SearchBorder" Property="BorderBrush" Value="{DynamicResource ToolboxAccentBrush}"/></Trigger></ControlTemplate.Triggers>
-                </ControlTemplate></TextBox.Template>
-            </TextBox>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="14,0,2,0" VerticalAlignment="Center">
-                <TextBlock Text="刷新" VerticalAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,8,0"/>
-                <ComboBox x:Name="PortRefreshInterval" Width="82" ItemsSource="{Binding RefreshIntervals}" SelectedItem="{Binding RefreshIntervalSeconds}">
+                      ToolTip="选择搜索类型，端口和 PID 精确匹配，IP 和名称支持片段匹配" AutomationProperties.Name="端口搜索类型"/>
+            <TextBox x:Name="PortSearchInput" Grid.Column="1" Style="{DynamicResource ToolboxSearchBoxStyle}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding SearchHint}"
+                     ToolTip="{Binding SearchHint}" AutomationProperties.Name="端口搜索关键词"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="20,0,0,0">
+                <TextBlock Text="间隔" VerticalAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,8,0"/>
+                <ComboBox x:Name="PortRefreshInterval" Width="78" ItemsSource="{Binding RefreshIntervals}"
+                          SelectedItem="{Binding RefreshIntervalSeconds}" AutomationProperties.Name="自动刷新间隔">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding StringFormat={}{0} 秒}"/></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
             </StackPanel>
-            <Button x:Name="PortToggleRefreshButton" Grid.Column="3" Command="{Binding TogglePauseCommand}"><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding PauseGlyph}" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0" VerticalAlignment="Center"/><TextBlock Text="{Binding PauseButtonText}"/></StackPanel></Button>
-            <Button x:Name="PortRefreshButton" Grid.Column="4" Command="{Binding RefreshCommand}" Style="{DynamicResource ToolboxPrimaryButtonStyle}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0" VerticalAlignment="Center"/><TextBlock Text="立即刷新"/></StackPanel></Button>
+            <Button x:Name="PortToggleRefreshButton" Grid.Column="3" Command="{Binding TogglePauseCommand}"
+                    AutomationProperties.Name="{Binding PauseButtonText}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding PauseGlyph}" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding PauseButtonText}"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="PortRefreshButton" Grid.Column="4" Command="{Binding RefreshCommand}"
+                    Style="{DynamicResource ToolboxPrimaryButtonStyle}" AutomationProperties.Name="立即刷新">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="M13,6 A6,6 0 1 0 12.7,10 M13,2 V6 H9" Stroke="{DynamicResource ToolboxAccentTextBrush}" StrokeThickness="1.6"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="立即刷新"/>
+                </StackPanel>
+            </Button>
         </Grid>
-        <Border Grid.Row="2" Padding="14,10" Margin="0,0,0,16" Background="{DynamicResource ToolboxWarningSurfaceBrush}" CornerRadius="8" Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <Border Grid.Row="2" Padding="14,10" Margin="0,0,0,16" Background="{DynamicResource ToolboxWarningSurfaceBrush}" CornerRadius="8"
+                Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibilityConverter}}">
             <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource ToolboxWarningTextBrush}" TextWrapping="Wrap"/>
         </Border>
-        <Border Grid.Row="3" Style="{DynamicResource ToolboxCardStyle}" ClipToBounds="True">
+        <Border Grid.Row="3" Style="{DynamicResource ToolboxCardStyle}">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <Border BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,0,0,1" Padding="16,14">
-                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="右键按字段排序 · Ctrl+C 复制" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="端口列表" FontWeight="SemiBold"/></StackPanel></DockPanel>
+                <Border BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,0,0,1" Padding="18,13">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="右键按字段排序 · Ctrl+C 复制" Foreground="{DynamicResource ToolboxMutedBrush}"
+                                   FontSize="12" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="端口列表" Style="{DynamicResource ToolboxSectionTitleStyle}"/>
+                            <Border Style="{DynamicResource ToolboxCountBadgeStyle}"><TextBlock Text="{Binding Entries.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
-                <DataGrid x:Name="PortGrid" Grid.Row="1" ItemsSource="{Binding Entries}" Style="{DynamicResource ToolboxDataGridStyle}"
+                <DataGrid x:Name="PortGrid" Grid.Row="1" Margin="0,0,0,8" ItemsSource="{Binding Entries}" Style="{DynamicResource ToolboxDataGridStyle}"
                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
                           CanUserReorderColumns="True" CanUserSortColumns="True" RowHeight="56" SelectionMode="Single" SelectionUnit="FullRow">
                     <DataGrid.ContextMenu>
@@ -86,27 +128,105 @@
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="进程 / PID" SortMemberPath="ProcessName" Width="1.15*" MinWidth="160">
                             <DataGridTemplateColumn.ClipboardContentBinding><MultiBinding Converter="{StaticResource PortClipboardFormatter}" ConverterParameter="{}{0} (PID {1})"><Binding Path="ProcessName"/><Binding Path="ProcessId"/></MultiBinding></DataGridTemplateColumn.ClipboardContentBinding>
-                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding ProcessName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProcessName}"/><TextBlock Text="{Binding ProcessId}" Style="{StaticResource PortMonoText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding ProcessName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProcessName}"/><TextBlock Text="{Binding ProcessId}" Style="{StaticResource PortMonoText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="协议" SortMemberPath="Protocol" Width="80">
+                        <DataGridTemplateColumn Header="协议" SortMemberPath="Protocol" Width="84">
                             <DataGridTemplateColumn.ClipboardContentBinding><MultiBinding Converter="{StaticResource PortClipboardFormatter}" ConverterParameter="{}{0} / {1}"><Binding Path="Protocol"/><Binding Path="AddressFamilyDisplay"/></MultiBinding></DataGridTemplateColumn.ClipboardContentBinding>
-                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Protocol}"/><TextBlock Text="{Binding AddressFamilyDisplay}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Protocol}"/><TextBlock Text="{Binding AddressFamilyDisplay}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="本地地址 / 端口" SortMemberPath="LocalPort" Width="1.2*" MinWidth="155">
+                        <DataGridTemplateColumn Header="本地地址 / 端口" SortMemberPath="LocalPort" Width="1.2*" MinWidth="148">
                             <DataGridTemplateColumn.ClipboardContentBinding><MultiBinding Converter="{StaticResource PortClipboardFormatter}" ConverterParameter="{}[{0}]:{1}"><Binding Path="LocalAddress"/><Binding Path="LocalPort"/></MultiBinding></DataGridTemplateColumn.ClipboardContentBinding>
-                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding LocalAddress}" Style="{StaticResource PortMonoText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LocalAddress}"/><TextBlock Text="{Binding LocalPort}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource ToolboxAccentBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding LocalAddress}" Style="{StaticResource PortMonoText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LocalAddress}"/><TextBlock Text="{Binding LocalPort}" FontFamily="Consolas" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxAccentBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="远程地址 / 端口" SortMemberPath="RemotePort" Width="1.2*" MinWidth="155">
+                        <DataGridTemplateColumn Header="远程地址 / 端口" SortMemberPath="RemotePort" Width="1.2*" MinWidth="148">
                             <DataGridTemplateColumn.ClipboardContentBinding><MultiBinding Converter="{StaticResource PortClipboardFormatter}" ConverterParameter="{}[{0}]:{1}"><Binding Path="RemoteAddress"/><Binding Path="RemotePort" TargetNullValue="—"/></MultiBinding></DataGridTemplateColumn.ClipboardContentBinding>
-                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding RemoteAddress}" Style="{StaticResource PortMonoText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteAddress}"/><TextBlock Text="{Binding RemotePort, TargetNullValue=—}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding RemoteAddress}" Style="{StaticResource PortMonoText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RemoteAddress}"/><TextBlock Text="{Binding RemotePort, TargetNullValue=—}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="状态" SortMemberPath="State" Width="130">
+                        <DataGridTemplateColumn Header="状态" SortMemberPath="State" Width="128">
                             <DataGridTemplateColumn.ClipboardContentBinding><Binding Path="State"/></DataGridTemplateColumn.ClipboardContentBinding>
-                            <DataGridTemplateColumn.CellTemplate><DataTemplate><Border Padding="8,4" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Center"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/><Style.Triggers><DataTrigger Binding="{Binding State}" Value="Established"><Setter Property="Background" Value="{DynamicResource ToolboxSuccessSurfaceBrush}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding State}" FontSize="11"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource ToolboxMutedBrush}"/><Style.Triggers><DataTrigger Binding="{Binding State}" Value="Established"><Setter Property="Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Border></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Padding="9,4" CornerRadius="6" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource ToolboxHoverBrush}"/>
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxMutedBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding State}" Value="Established">
+                                                        <Setter Property="Background" Value="{DynamicResource ToolboxSuccessSurfaceBrush}"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxSuccessTextBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="Listen">
+                                                        <Setter Property="Background" Value="{DynamicResource ToolboxAccentSurfaceBrush}"/>
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource ToolboxAccentBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border Grid.Row="2" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource ToolboxBackgroundBrush}" Padding="16,12">
+                <StackPanel x:Name="PortEmptyState" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            IsHitTestVisible="False" Margin="0,40,0,12">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=PortGrid}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Canvas Width="198" Height="108" HorizontalAlignment="Center">
+                        <Ellipse Canvas.Left="25" Canvas.Top="4" Width="148" Height="98" Fill="{DynamicResource ToolboxAccentSurfaceBrush}"/>
+                        <Path Data="M15,70 H34 V47 H69 M128,42 H163 V26 H182 M40,18 H55 V33 H72 M105,65 V86 H172"
+                              Stroke="{DynamicResource ToolboxAccentBrush}" Opacity="0.45" StrokeThickness="1.6" StrokeDashArray="3 2" StrokeLineJoin="Round"/>
+                        <Path Data="M15,70 h0.1 M182,26 h0.1 M40,18 h0.1 M172,86 h0.1" StrokeThickness="8"
+                              Stroke="{DynamicResource ToolboxAccentBrush}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.7"/>
+                        <Rectangle Canvas.Left="56" Canvas.Top="27" Width="82" Height="24" RadiusX="6" RadiusY="6"
+                                   Fill="{DynamicResource ToolboxAccentFillBrush}"/>
+                        <Rectangle Canvas.Left="56" Canvas.Top="56" Width="82" Height="24" RadiusX="6" RadiusY="6"
+                                   Fill="{DynamicResource ToolboxSurfaceBrush}" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="2"/>
+                        <Path Data="M68,39 H70 M78,39 H80 M103,39 H125" Stroke="{DynamicResource ToolboxAccentTextBrush}" StrokeThickness="3"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Path Data="M68,68 H70 M78,68 H80 M103,68 H125" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="3"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Path Data="M142,79 L157,94" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="7" StrokeEndLineCap="Round"/>
+                        <Ellipse Canvas.Left="111" Canvas.Top="48" Width="39" Height="39" Fill="{DynamicResource ToolboxSurfaceBrush}"
+                                 Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="4"/>
+                        <Path Data="M119,68 H124 L128,60 133,75 137,68 H142" Stroke="{DynamicResource ToolboxAccentBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                    </Canvas>
+                    <TextBlock x:Name="PortEmptyTitle" Margin="0,14,0,6" TextAlignment="Center" FontSize="17" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="没有匹配的端口"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSnapshot}" Value="False"><Setter Property="Text" Value="尚未扫描端口"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding HasError}" Value="True"><Setter Property="Text" Value="端口刷新失败"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsRefreshing}" Value="True"><Setter Property="Text" Value="正在扫描端口…"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock TextAlignment="Center" Foreground="{DynamicResource ToolboxMutedBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="请调整搜索条件或重新刷新列表"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSnapshot}" Value="False"><Setter Property="Text" Value="点击“立即刷新”查看本机端口，或开启自动刷新持续监控"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding HasError}" Value="True"><Setter Property="Text" Value="请根据上方提示处理后再试"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsRefreshing}" Value="True"><Setter Property="Text" Value="正在读取本机 TCP 和 UDP 连接"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+                <Border Grid.Row="2" BorderBrush="{DynamicResource ToolboxBorderBrush}" BorderThickness="0,1,0,0"
+                        Background="{DynamicResource ToolboxSubtleBrush}" CornerRadius="0,0,13,13" Padding="18,12">
                     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding SelectedItem, ElementName=PortGrid}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <ContentControl Content="{Binding SelectedItem, ElementName=PortGrid}"><ContentControl.ContentTemplate><DataTemplate><WrapPanel>
                         <StackPanel Margin="0,0,22,0"><TextBlock Text="{Binding ProcessName}" FontWeight="SemiBold"/><TextBlock Text="{Binding ProcessId, StringFormat=PID {0}}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="11"/></StackPanel>
@@ -117,7 +237,7 @@
                 </Border>
             </Grid>
         </Border>
-        <Grid Grid.Row="4" Margin="2,14,2,0">
+        <Grid Grid.Row="4" Margin="2,14,2,0" Visibility="{Binding HasSnapshot, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" TextWrapping="Wrap"/>
             <TextBlock Grid.Column="1" Text="{Binding LastRefreshText}" Foreground="{DynamicResource ToolboxMutedBrush}" FontSize="12" Margin="16,0,0,0"/>

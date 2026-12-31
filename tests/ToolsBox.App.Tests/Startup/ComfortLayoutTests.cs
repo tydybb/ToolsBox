@@ -85,6 +85,27 @@ public sealed class ComfortLayoutTests
             }
         });
 
+    [Theory]
+    [InlineData(false, 1280, 760)]
+    [InlineData(true, 980, 580)]
+    public Task InitialPortView_ShowsInstructionsWithoutCoveringTableHeaders(bool dark, int width, int height) =>
+        WpfTestThread.RunAsync(async () =>
+        {
+            using var fixture = new Fixture();
+            fixture.ApplyAppearance(dark);
+            fixture.Model.PortMonitor.Entries.Clear();
+            var view = await fixture.SelectPageAsync("PortNavigation");
+            await fixture.LayoutAsync(width, height);
+            var empty = Assert.IsType<StackPanel>(view.FindName("PortEmptyState"));
+            var grid = Assert.IsType<DataGrid>(view.FindName("PortGrid"));
+            var header = Descendants<DataGridColumnHeader>(grid).First(x => x.Column == grid.Columns[0]);
+            Assert.Equal(Visibility.Visible, empty.Visibility);
+            Assert.True(empty.TranslatePoint(new Point(), grid).Y >= header.ActualHeight);
+            Assert.True(empty.TranslatePoint(new Point(0, empty.ActualHeight), grid).Y <= grid.ActualHeight);
+            AssertReadableText(fixture.ContentRoot, BrushColor(fixture.Window.Background));
+            WpfTestSnapshot.SaveWindowContent(fixture.Window, width, height, $"comfort-ports-start-{(dark ? "dark" : "light")}.png");
+        });
+
     [Fact]
     public Task ThemeSwitch_UpdatesExistingNavigationInputsHeadersAndRows() =>
         WpfTestThread.RunAsync(async () =>

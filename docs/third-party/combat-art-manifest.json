@@ -1,0 +1,42 @@
+[
+  {
+    "name": "TheVortex",
+    "source": "Effect_TheVortex/30fps/Spritesheets/Effect_TheVortex_1_427x431.png",
+    "sha256": "19be4c3e67af6b845dcfe1da033944812f6c26acdf02e25bafd32415417576e3"
+  },
+  {
+    "name": "Wheel",
+    "source": "Effect_Wheel/30fps/Spritesheets/Effect_Wheel_1_273x273.png",
+    "sha256": "7f7de1c4e1366f530849b72b16d8594d07533548fde83b6d1fc8f03c68ca07d7"
+  },
+  {
+    "name": "ElectricShield",
+    "source": "Effect_ElectricShield/30fps/Spritesheets/Effect_ElectricShield_1_265x265.png",
+    "sha256": "df900af9fe00b24f1968913f69596540b0f56422db282cdd13295b9d73c79f28"
+  },
+  {
+    "name": "Magma",
+    "source": "Effect_Magma/30fps/Spritesheets/Effect_Magma_1_381x186.png",
+    "sha256": "c2d033c8cb309829a49e295c20bfe072822fc7789f7b4252608e5424fd9a4710"
+  },
+  {
+    "name": "FastPixelFire",
+    "source": "Effect_FastPixelFire/30fps/Spritesheets/Effect_FastPixelFire_1_173x193.png",
+    "sha256": "0223a3e012e5f8c41a65b39d5f99d5ce8fd34a662b38f8aa00103e9fb5a7954a"
+  },
+  {
+    "name": "Explosion2",
+    "source": "Effect_Explosion2/30fps/Spritesheets/Effect_Explosion2_1_355x355.png",
+    "sha256": "09037c2791964dedb0e2db2f41221f665163200a0f8c178b05566cb6f807cefc"
+  },
+  {
+    "name": "Impact",
+    "source": "Effect_Impact/30fps/Spritesheets/Effect_Impact_1_291x301.png",
+    "sha256": "e9c617918526f839e1382e4da6b01abf62dc6ba0262ecb08f0abfefa1290d839"
+  },
+  {
+    "name": "Characters",
+    "source": "0x72_DungeonTilesetII_v1.7/0x72_DungeonTilesetII_v1.7.png",
+    "sha256": "b222e563f9006e609cb0a5ec99878b7ef9a92953de3abf4cf2ae9d2aff1355d2"
+  }
+]

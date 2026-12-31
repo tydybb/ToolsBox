@@ -59,6 +59,25 @@ public sealed class PortMonitorSearchViewTests
             Assert.Equal(0, provider.Calls);
             Assert.True(vm.IsPaused);
             Assert.False(view.IsLoaded);
+
+            var emptyState = Assert.IsType<StackPanel>(view.FindName("PortEmptyState"));
+            var title = Assert.IsType<TextBlock>(view.FindName("PortEmptyTitle"));
+            var clear = Assert.IsType<Button>(search.Template.FindName("ClearSearchButton", search));
+            Assert.Equal("尚未扫描端口", title.Text);
+            Assert.Equal(Visibility.Collapsed, clear.Visibility);
+            search.SetCurrentValue(TextBox.TextProperty, "8080");
+            Assert.Equal(0, provider.Calls);
+            vm.RefreshCommand.Execute(null);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal("没有匹配的端口", title.Text);
+            Assert.Equal(Visibility.Visible, emptyState.Visibility);
+            Assert.Equal(Visibility.Visible, clear.Visibility);
+            clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Empty(vm.SearchText);
+            Assert.Single(vm.Entries);
+            Assert.Equal(Visibility.Collapsed, emptyState.Visibility);
+            Assert.Equal(1, provider.Calls);
         }
         finally { host.Close(); }
     });

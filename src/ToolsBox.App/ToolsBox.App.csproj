@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\ToolsBox.Core\ToolsBox.Core.csproj" />
@@ -33,7 +33,7 @@
     <Title>宝哥工具箱</Title>
     <Product>宝哥工具箱</Product>
     <!-- 版本号：较大改动时递增（年.月.日，同日多次改动加第四位 .1/.2），主窗口左下角显示为 v+该值。 -->
-    <Version>2026.10.24.2</Version>
+    <Version>2026.12.24.1</Version>
     <Authors>tydybb</Authors>
     <Copyright>Copyright (c) 2026 tydybb and ToolsBox contributors</Copyright>
     <RepositoryUrl>https://github.com/tydybb/ToolsBox</RepositoryUrl>
@@ -42,12 +42,15 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <ToolsBoxEdition Condition="'$(ToolsBoxEdition)' == ''">Full</ToolsBoxEdition>
     <IncludePrivateArtwork Condition="'$(IncludePrivateArtwork)' == ''">false</IncludePrivateArtwork>
     <DefineConstants Condition="'$(IncludePrivateArtwork)' == 'true'">$(DefineConstants);TOOLSBOX_PRIVATE_ARTWORK</DefineConstants>
+    <DefineConstants Condition="'$(ToolsBoxEdition)' == 'Lite'">$(DefineConstants);TOOLSBOX_LITE</DefineConstants>
     <InformationalVersion Condition="'$(IncludePrivateArtwork)' == 'true'">$(Version)-private</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="ToolsBox.PrivateArtwork" Value="$(IncludePrivateArtwork)" />
+    <AssemblyMetadata Include="ToolsBox.Edition" Value="$(ToolsBoxEdition)" />
   </ItemGroup>
   <ItemGroup Condition="'$(IncludePrivateArtwork)' == 'true'">
     <!-- Explicit entries make a missing personal asset a build error, never a silent omission. -->
@@ -68,4 +71,50 @@
     <Resource Include="Assets\Countdown\offwork-beagle.png" />
   </ItemGroup>
 
+  <!-- Separate from legacy countdown artwork; public builds exclude these PNGs. -->
+  <PropertyGroup>
+    <IncludeYuYuFishArtwork Condition="'$(IncludeYuYuFishArtwork)' == ''">false</IncludeYuYuFishArtwork>
+    <DefineConstants Condition="'$(IncludeYuYuFishArtwork)' == 'true'">$(DefineConstants);YUYUFISH_DARK_FANTASY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="ToolsBox.YuYuFishArtwork" Value="$(IncludeYuYuFishArtwork)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IncludeYuYuFishArtwork)' == 'true'">
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Weapon.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Head.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Shoulder.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Chest.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Belt.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Legs.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Boots.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Necklace.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Ring.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Gold.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Ticket.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Fragment.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Inventory.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Journal.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Save.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Normal.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Otherworld.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Abyss.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Skill.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Frame.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Button.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Panel.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Floor.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Gate.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Arch.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Altar.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Crystal.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Pillar.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Bones.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Book.png" />
+    <Resource Include="Assets\YuYuFish\DarkFantasy\Candle.png" />
+    <Content Include="..\..\docs\third-party\dark-fantasy.md" Link="Licenses\DarkFantasy.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\YuYuFish\Combat\*.png" />
+    <Content Include="..\..\docs\third-party\combat-art.md" Link="Licenses\CombatArt.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -3,18 +3,28 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="确认强制结束进程" Width="880" Height="580" MinWidth="650" MinHeight="480"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{DynamicResource ToolboxBackgroundBrush}">
-    <Grid Margin="24">
+    <Grid Margin="24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <TextBlock Text="请核对要结束的进程" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource ToolboxDangerTextBrush}"/>
-        <StackPanel Grid.Row="1" Margin="0,12,0,12">
-            <TextBlock Text="检测目标：" Foreground="{DynamicResource ToolboxMutedBrush}"/>
-            <TextBlock x:Name="TargetPathText" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <StackPanel Orientation="Horizontal">
+            <Border Background="{DynamicResource ToolboxDangerSurfaceBrush}" CornerRadius="18" Width="36" Height="36" Margin="0,0,12,0">
+                <Path Data="M12,2 L23,21 H1 Z M12,9 V14 M12,17 V17.5" Stretch="Fill" Width="20" Height="18"
+                      Stroke="{DynamicResource ToolboxDangerTextBrush}" StrokeThickness="1.8"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            </Border>
+            <TextBlock Text="请核对要结束的进程" Style="{DynamicResource ToolboxDialogTitleStyle}" VerticalAlignment="Center"/>
         </StackPanel>
-        <TextBlock x:Name="SummaryText" Grid.Row="2" Margin="0,0,0,10" TextWrapping="Wrap"/>
-        <DataGrid x:Name="ProcessList" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
+        <DockPanel Grid.Row="1" Margin="0,12,0,6">
+            <TextBlock Text="检测目标" Foreground="{DynamicResource ToolboxMutedBrush}" Margin="0,0,12,0"/>
+            <ScrollViewer MaxHeight="54" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <TextBlock x:Name="TargetPathText" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            </ScrollViewer>
+        </DockPanel>
+        <TextBlock x:Name="SummaryText" Grid.Row="2" Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource ToolboxMutedBrush}"/>
+        <DataGrid x:Name="ProcessList" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" RowHeight="NaN" MinRowHeight="40"
+                  BorderThickness="1"
                   CanUserAddRows="False" CanUserDeleteRows="False" RowHeaderWidth="0"
                   ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto">
             <DataGrid.Columns>
@@ -26,7 +36,7 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="90" MinWidth="90"/>
+                <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="90" MinWidth="90" FontFamily="Consolas"/>
                 <DataGridTextColumn Header="程序路径" Binding="{Binding ProcessPath}" Width="*" MinWidth="280">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -37,15 +47,17 @@
                 </DataGridTextColumn>
             </DataGrid.Columns>
         </DataGrid>
-        <StackPanel Grid.Row="4" Margin="0,14,0,14">
-            <TextBlock Text="这是强制终止，不是正常关闭窗口。未保存数据可能丢失，程序正在写入的文件可能损坏。即使不递归结束子进程，该软件的关联窗口或服务仍可能随它退出。建议优先回到软件中保存并正常关闭。"
-                       Foreground="{DynamicResource ToolboxDangerTextBrush}" TextWrapping="Wrap" LineHeight="20"/>
-            <CheckBox x:Name="RiskAcknowledgement" Margin="0,12,0,0">
+        <StackPanel Grid.Row="4" Margin="0,12,0,16">
+            <Border Background="{DynamicResource ToolboxDangerSurfaceBrush}" CornerRadius="8" Padding="12,9">
+                <TextBlock Text="强制结束进程可能导致未保存的数据丢失、正在写入的文件损坏。即使不递归结束子进程，关联窗口或服务也可能退出。建议先回到软件中保存文件并正常关闭。"
+                           Foreground="{DynamicResource ToolboxDangerTextBrush}" TextWrapping="Wrap" LineHeight="20"/>
+            </Border>
+            <CheckBox x:Name="RiskAcknowledgement" Margin="0,12,0,0" Padding="8,0">
                 <TextBlock Text="我已核对以上全部进程，理解未保存数据可能丢失。" TextWrapping="Wrap"/>
             </CheckBox>
         </StackPanel>
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="CancelButton" Content="取消" IsCancel="True" IsDefault="True" MinWidth="100" Padding="14,8" Margin="0,0,12,0"/>
+            <Button x:Name="CancelButton" Content="取消" IsCancel="True" IsDefault="True" MinWidth="100" Padding="14,8" Margin="0,0,4,0"/>
             <Button x:Name="ConfirmTerminationButton" Content="确认强制结束" IsEnabled="{Binding IsChecked, ElementName=RiskAcknowledgement}"
                     Click="OnConfirm" MinWidth="130" Padding="14,8" Style="{DynamicResource ToolboxDangerButtonStyle}"/>
         </StackPanel>
