@@ -8,9 +8,10 @@ public sealed class AttendancePolicy
     public DateOnly? FinalReminderDate { get; set; }
     private DateOnly? _finalCheckDate;
 
-    public bool TryBeginCheck(DateTime now, bool enabled, bool workday, bool unlocked, bool force)
+    public bool TryBeginCheck(DateTime now, bool enabled, bool workday, bool unlocked, bool force, bool syncPunches=false)
     {
-        if (!enabled || !workday || !unlocked || now.TimeOfDay < new TimeSpan(7,30,0) || now.TimeOfDay > new TimeSpan(9,30,0)) return false;
+        if (!enabled || !workday || !unlocked || now.TimeOfDay < new TimeSpan(7,30,0) ||
+            (!syncPunches && now.TimeOfDay > new TimeSpan(9,30,0))) return false;
         var date = DateOnly.FromDateTime(now);
         bool final = now.Hour == 9 && now.Minute == 25 && _finalCheckDate != date;
         if (!force && !final && LastCheck is DateTime last && last.Date == now.Date && now - last < TimeSpan.FromMinutes(5)) return false;

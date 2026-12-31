@@ -11,12 +11,23 @@ public interface IOvertimeHistoryStore
 {
     IReadOnlyList<OvertimeRecord> Load();
     void Upsert(OvertimeRecord record);
+    void Remove(DateOnly workDate);
+
+    void Replace(DateOnly originalWorkDate, OvertimeRecord record)
+    {
+        if (record is null) throw new InvalidDataException("加班历史记录不能为空。");
+        record.Validate();
+        if (originalWorkDate == record.WorkDate) { Upsert(record); return; }
+        Remove(originalWorkDate);
+        Upsert(record);
+    }
 
     void UpsertIfNewer(OvertimeRecord record)
     {
         if (record is null) throw new InvalidDataException("加班历史记录不能为空。");
         record.Validate();
-        if (!Load().Any(existing => existing.WorkDate == record.WorkDate && existing.FinishedAt >= record.FinishedAt))
+        if (!Load().Any(existing => existing.WorkDate == record.WorkDate
+            && (existing.Manual || existing.FinishedAt >= record.FinishedAt)))
             Upsert(record);
     }
 }
@@ -42,37 +53,54 @@ public sealed class JsonOvertimeHistoryStore : IOvertimeHistoryStore
 
     public void UpsertIfNewer(OvertimeRecord record) => UpsertCore(record, true);
 
-    private void UpsertCore(OvertimeRecord record, bool onlyIfNewer)
+    public void Replace(DateOnly originalWorkDate, OvertimeRecord record) => UpsertCore(record, false, originalWorkDate);
+
+    public void Remove(DateOnly workDate) => WithMutex(() =>
+    {
+        var records = ReadRecords();
+        if (records.RemoveAll(existing => existing.WorkDate == workDate) == 0) return true;
+        WriteRecords(records);
+        return true;
+    });
+
+    private void UpsertCore(OvertimeRecord record, bool onlyIfNewer, DateOnly? replacedWorkDate = null)
     {
         ValidateRecord(record);
         WithMutex(() =>
         {
             var records = ReadRecords();
-            if (onlyIfNewer && records.Any(existing => existing.WorkDate == record.WorkDate && existing.FinishedAt >= record.FinishedAt))
+            if (onlyIfNewer && records.Any(existing => existing.WorkDate == record.WorkDate
+                && (existing.Manual || existing.FinishedAt >= record.FinishedAt)))
                 return false;
+            if (replacedWorkDate is { } previous) records.RemoveAll(existing => existing.WorkDate == previous);
             records.RemoveAll(existing => existing.WorkDate == record.WorkDate);
             records.Add(record);
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument(1, records));
-            if (bytes.Length > MaximumBytes) throw new InvalidDataException("加班历史记录超过 1 MiB。");
-
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            string temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    stream.Write(bytes);
-                    stream.Flush(true);
-                }
-                if (File.Exists(_path)) File.Replace(temporary, _path, null);
-                else File.Move(temporary, _path);
-            }
-            finally
-            {
-                if (File.Exists(temporary)) File.Delete(temporary);
-            }
+            WriteRecords(records);
             return true;
         });
+    }
+
+    private void WriteRecords(List<OvertimeRecord> records)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument(1, records));
+        if (bytes.Length > MaximumBytes) throw new InvalidDataException("加班历史记录超过 1 MiB。");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        string temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(true);
+            }
+            if (File.Exists(_path)) File.Replace(temporary, _path, null);
+            else File.Move(temporary, _path);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
     }
 
     private List<OvertimeRecord> ReadRecords()
@@ -137,13 +165,30 @@ public sealed class MemoryOvertimeHistoryStore : IOvertimeHistoryStore
 
     public void UpsertIfNewer(OvertimeRecord record) => UpsertCore(record, true);
 
+    public void Replace(DateOnly originalWorkDate, OvertimeRecord record)
+    {
+        if (record is null) throw new InvalidDataException("加班历史记录不能为空。");
+        record.Validate();
+        lock (_gate)
+        {
+            if (originalWorkDate != record.WorkDate) _records.Remove(originalWorkDate);
+            _records[record.WorkDate] = record;
+        }
+    }
+
+    public void Remove(DateOnly workDate)
+    {
+        lock (_gate) _records.Remove(workDate);
+    }
+
     private void UpsertCore(OvertimeRecord record, bool onlyIfNewer)
     {
         if (record is null) throw new InvalidDataException("加班历史记录不能为空。");
         record.Validate();
         lock (_gate)
         {
-            if (onlyIfNewer && _records.TryGetValue(record.WorkDate, out var existing) && existing.FinishedAt >= record.FinishedAt)
+            if (onlyIfNewer && _records.TryGetValue(record.WorkDate, out var existing)
+                && (existing.Manual || existing.FinishedAt >= record.FinishedAt))
                 return;
             _records[record.WorkDate] = record;
         }

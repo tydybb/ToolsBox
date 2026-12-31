@@ -76,10 +76,15 @@ public sealed class CountdownCardIntegrationTests
             var companion = Assert.IsType<CountdownCompanion>(view.FindName("CountdownCharacter"));
             Assert.Equal(card.SpeechText, companion.SpeechText);
             Assert.Equal(card.EffectKey, companion.EffectKey);
-            var left = Assert.IsType<StackPanel>(view.FindName("CountdownCopyPanel"));
+            var left = Assert.IsAssignableFrom<Panel>(view.FindName("CountdownCopyPanel"));
             var right = Assert.IsType<Grid>(view.FindName("CountdownCharacterArea"));
             var hero = Assert.IsType<Border>(view.FindName("CountdownCard"));
-            Assert.True(left.TranslatePoint(new Point(left.ActualWidth, 0), hero).X + 19.5 <= right.TranslatePoint(new Point(), hero).X);
+            var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
+            var bounds = clock.TransformToAncestor(hero).TransformBounds(new Rect(clock.RenderSize));
+            Assert.Equal(vm.TimerText, clock.Text);
+            Assert.InRange(Math.Abs(hero.ActualWidth / 2 - bounds.Left - bounds.Width / 2), 0, 1);
+            Assert.True(left.TranslatePoint(new Point(left.ActualWidth, 0), hero).X + 7 <= bounds.Left);
+            Assert.True(bounds.Right + 7 <= right.TranslatePoint(new Point(), hero).X);
             Assert.InRange(hero.ActualHeight, 160, 300);
         }
         finally { shell.Close(); }

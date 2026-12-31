@@ -65,7 +65,7 @@ public sealed class FinishWorkIntegrationTests
             Assert.Contains("计时已停止", Assert.IsType<TextBlock>(view.FindName("FinishedTimerCaption")).Text);
             Assert.Equal(Visibility.Collapsed, Assert.IsType<TextBlock>(view.FindName("OverdueNotice")).Visibility);
             Assert.Null(view.FindName("OvertimeMessage"));
-            var clock = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+            var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
             Assert.Equal(frozen, clock.Text);
             var snapshotWindow = new Window { Content = view, Background = view.Background };
             try { WpfTestSnapshot.SaveWindowContent(snapshotWindow, 760, 1100, $"countdown-finished-{snapshot}.png"); }

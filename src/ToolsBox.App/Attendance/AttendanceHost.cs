@@ -36,7 +36,8 @@ public sealed class AttendanceHost : IDisposable
     {
         _instance=instance;
         _preview=new AttendancePreviewWorker(_store,(directory,now)=>_reader.CheckAsync(directory,now),canPublish:()=>!_disposed);
-        _coordinator=new AttendanceCoordinator(_store,(options,now)=>_reader.CheckAsync(options.AccountDirectory,now));
+        _coordinator=new AttendanceCoordinator(_store,(options,now)=>_reader.CheckAsync(options.AccountDirectory,now),
+            readDingTalk:DingTalkCli.ReadAsync);
         _coordinator.ReminderDue+=OnReminder;
         _tray=new TrayIcon(ShowSettings,()=>{if(Application.Current is App app && app.ExitEntireToolbox())return;Application.Current.Shutdown();},visible:!HasMainConsumer());
         _timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};_timer.Tick+=OnTick;
@@ -58,6 +59,7 @@ public sealed class AttendanceHost : IDisposable
         {
             // Update before awaiting the reader: a slow read must not leave duplicate tray icons.
             _tray.SetVisible(!HasMainConsumer());
+            HolidayCalendar.HolidayCalendarRuntime.RefreshLocal();
             var options=_store.LoadOptions();
             if(!options.Enabled){_reminder?.Close();Application.Current.Shutdown();return;}
             // A malformed preview request must never disable the regular reminder loop.

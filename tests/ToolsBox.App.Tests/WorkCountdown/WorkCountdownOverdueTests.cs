@@ -28,7 +28,7 @@ public sealed class WorkCountdownOverdueTests
 
             Assert.Equal("你已无偿加班", vm.StatusText);
             Assert.Equal("00:00:00", vm.RemainingText);
-            Assert.Equal(expected, Assert.IsType<TextBlock>(view.FindName("CountdownText")).Text);
+            Assert.Equal(expected, Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText")).Text);
         });
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class WorkCountdownOverdueTests
         var view = new WorkCountdownView { DataContext = vm };
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var notice = Assert.IsType<TextBlock>(view.FindName("OverdueNotice"));
-        var clock = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+        var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
         Assert.Equal(Visibility.Collapsed, notice.Visibility);
         Assert.Equal("--:--:--", clock.Text);
 
@@ -91,7 +91,7 @@ public sealed class WorkCountdownOverdueTests
         vm.StartCommand.Execute(null);
         var view = new WorkCountdownView { DataContext = vm };
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        var clock = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+        var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
         Assert.Equal("00:30:00", clock.Text);
         Assert.Equal("你已无偿加班", vm.StatusText);
 
@@ -113,7 +113,7 @@ public sealed class WorkCountdownOverdueTests
         using var vm = new WorkCountdownViewModel(() => now, store, false);
         var view = new WorkCountdownView { DataContext = vm };
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        var clock = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+        var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
         Assert.Equal("你已无偿加班", vm.StatusText);
         Assert.Equal("01:12:03", clock.Text);
 

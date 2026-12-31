@@ -26,41 +26,46 @@ public enum HolidayMomentKind
 public readonly record struct HolidayMoment(HolidayMomentKind Kind, string Name, int Days, int DaysLeft, string NextName);
 
 /// <summary>
-/// 按内置节假日日历生成倒计时与下班提示的趣味文案。
+/// 按当前已加载的节假日日历生成倒计时与下班提示的趣味文案。
 /// 无节日气氛或年份无日历数据时返回空串，调用方据此隐藏展示。
 /// </summary>
 public static class HolidayFunCopy
 {
     private const int NearDays = 7;
 
-    public static HolidayMoment Detect(DateOnly date)
+    public static HolidayMoment Detect(DateOnly date) => Detect(date, ChinaWorkCalendar.Current);
+
+    public static HolidayMoment Detect(DateOnly date, WorkCalendarSnapshot calendar)
     {
-        if (ChinaWorkCalendar.GetHolidayAt(date) is HolidaySpan current)
+        ArgumentNullException.ThrowIfNull(calendar);
+        if (calendar.GetDay(date).Kind == DayKind.Unknown)
+            return new HolidayMoment(HolidayMomentKind.None, "", 0, 0, "");
+        if (calendar.GetHolidayAt(date) is HolidaySpan current)
             return new HolidayMoment(HolidayMomentKind.DuringHoliday, current.Name,
                 date.DayNumber - current.Start.DayNumber + 1, current.End.DayNumber - date.DayNumber, "");
 
-        if (ChinaWorkCalendar.GetHolidayAt(date.AddDays(1)) is HolidaySpan tomorrow
-            && ChinaWorkCalendar.GetDay(date).Kind == DayKind.Workday)
+        if (date < DateOnly.MaxValue && calendar.GetHolidayAt(date.AddDays(1)) is HolidaySpan tomorrow
+            && calendar.GetDay(date).Kind == DayKind.Workday)
             return new HolidayMoment(HolidayMomentKind.HolidayEve, tomorrow.Name, 0, 0, "");
 
-        if (ChinaWorkCalendar.IsMakeupWorkday(date))
+        if (calendar.IsMakeupWorkday(date))
         {
-            HolidaySpan? next = ChinaWorkCalendar.NextHolidayAfter(date);
+            HolidaySpan? next = calendar.NextHolidayAfter(date);
             return new HolidayMoment(HolidayMomentKind.MakeupWorkday, next?.Name ?? "",
                 next is HolidaySpan found ? found.Start.DayNumber - date.DayNumber : 0, 0, "");
         }
 
-        if (ChinaWorkCalendar.GetHolidayAt(date.AddDays(-1)) is HolidaySpan ended
-            && ChinaWorkCalendar.GetDay(date).Kind == DayKind.Workday)
+        if (date > DateOnly.MinValue && calendar.GetHolidayAt(date.AddDays(-1)) is HolidaySpan ended
+            && calendar.GetDay(date).Kind == DayKind.Workday)
         {
-            HolidaySpan? next = ChinaWorkCalendar.NextHolidayAfter(date);
+            HolidaySpan? next = calendar.NextHolidayAfter(date);
             int days = next is HolidaySpan upcoming ? upcoming.Start.DayNumber - date.DayNumber : 0;
             return new HolidayMoment(HolidayMomentKind.AfterHoliday, ended.Name,
                 days is > 0 and <= NearDays ? days : 0, 0,
                 days is > 0 and <= NearDays ? next!.Value.Name : "");
         }
 
-        if (ChinaWorkCalendar.NextHolidayAfter(date) is HolidaySpan soon)
+        if (calendar.NextHolidayAfter(date) is HolidaySpan soon)
         {
             int days = soon.Start.DayNumber - date.DayNumber;
             if (days is > 0 and <= NearDays)

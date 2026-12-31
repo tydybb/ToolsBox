@@ -11,6 +11,8 @@ public sealed class AttendanceSafetyTests
     [Theory]
     [InlineData("2026-09-22 08:30 上班打卡 成功", true)]
     [InlineData("2026-09-22 08:30 上班打卡 迟到", true)]
+    [InlineData("2026-09-22 8:30 上班打卡·成功", true)]
+    [InlineData("【提示】2026-09-22 8:30 上班打卡·成功", true)]
     [InlineData("2026-09-22 08:30 下班打卡 成功", false)]
     [InlineData("2026-09-22 08:30 打卡 成功", false)]
     [InlineData("2026-09-21 08:30 上班打卡 成功", false)]
@@ -21,6 +23,36 @@ public sealed class AttendanceSafetyTests
     {
         var records = AttendanceMessageParser.ParseAll(new[] { ((string?)Card(text), Now) });
         Assert.Equal(expected, AttendanceStatus.FromRecords(1, records, Now).ClockedIn);
+    }
+
+    [Theory]
+    [InlineData("7:50 上班打卡·成功", true)]
+    [InlineData("07:50 上班打卡 迟到", true)]
+    [InlineData("【发现你最近打卡有异常，别忘记处理】7:50 上班打卡·成功", true)]
+    [InlineData("【提示】7:50 上班打卡 成功", true)]
+    [InlineData("7:50 打卡·成功", false)]
+    [InlineData("7:50 上班打卡·无效", false)]
+    [InlineData("【提示】7:50 下班打卡·成功", false)]
+    public void UndatedCardAllowsTheTimeOnlyLineWithShortAnnouncement(string text, bool expected)
+    {
+        string card = JsonSerializer.Serialize(new
+        {
+            contentType = 2950,
+            attachments = new[]
+            {
+                new
+                {
+                    extension = JsonSerializer.Serialize(new
+                    {
+                        interactiveCardLastMessage = text,
+                        messageCreateTime = new DateTimeOffset(Now).ToUnixTimeMilliseconds().ToString()
+                    })
+                }
+            }
+        });
+        var records = AttendanceMessageParser.ParseAll(new[] { ((string?)card, Now) });
+        Assert.Equal(expected, AttendanceStatus.FromRecords(1, records, Now).ClockedIn);
+        if (expected) Assert.Equal("07:50", Assert.Single(records).Time);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ public sealed class WorkCountdownViewTests
             var time = Assert.IsType<TextBox>(view.FindName("StartTimeInput"));
             var hours = Assert.IsType<TextBox>(view.FindName("OvertimeInput"));
             var start = Assert.IsType<Button>(view.FindName("StartCountdownButton"));
-            var countdown = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+            var countdown = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
             var overtimePanel = Assert.IsType<StackPanel>(view.FindName("OvertimePanel"));
             var overtimeDuration = Assert.IsType<TextBlock>(view.FindName("OvertimeDuration"));
             var flavor = Assert.IsType<TextBlock>(view.FindName("FlavorText"));
@@ -54,9 +54,12 @@ public sealed class WorkCountdownViewTests
             Assert.Equal(vm.Card.Headline, flavor.Text);
             var card = Assert.IsType<Border>(view.FindName("CountdownCard"));
             view.UpdateLayout();
-            Assert.True(countdown.TranslatePoint(new Point(), card).Y + countdown.ActualHeight <=
-                attendance.TranslatePoint(new Point(), card).Y,
-                "Attendance must be below the timer, as in the reference screenshot.");
+            var clockBounds = countdown.TransformToAncestor(card).TransformBounds(new Rect(countdown.RenderSize));
+            var attendanceBounds = attendance.TransformToAncestor(card).TransformBounds(new Rect(attendance.RenderSize));
+            Assert.True(attendanceBounds.Right + 7 <= clockBounds.Left,
+                "Attendance must stay in the left copy column beside the centered clock.");
+            Assert.True(flavor.TranslatePoint(new Point(), card).Y + flavor.ActualHeight <=
+                attendance.TranslatePoint(new Point(), card).Y);
             Assert.True(attendance.TranslatePoint(new Point(), card).Y + attendance.ActualHeight <=
                 overtimeDuration.TranslatePoint(new Point(), card).Y,
                 "Planned overtime must be below attendance.");

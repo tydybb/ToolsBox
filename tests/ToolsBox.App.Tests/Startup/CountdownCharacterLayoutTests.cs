@@ -47,7 +47,7 @@ public sealed class CountdownCharacterLayoutTests
                     Assert.Single(Descendants<TextBlock>(card), text => text.Text == vm.AttendanceText).Visibility);
                 Assert.Equal(vm.Card.Headline, Assert.IsType<TextBlock>(view.FindName("FlavorText")).Text);
                 Assert.Equal(((SolidColorBrush)shell.Resources["ToolboxAccentBrush"]).Color,
-                    Assert.IsType<SolidColorBrush>(((TextBlock)view.FindName("CountdownText")).Foreground).Color);
+                    Assert.IsType<SolidColorBrush>(((FlipCountdownClock)view.FindName("CountdownText")).Foreground).Color);
             }
         }
         finally { shell.Close(); }
@@ -105,8 +105,8 @@ public sealed class CountdownCharacterLayoutTests
             Assert.NotEmpty(name.Text);
             Assert.NotEmpty(caption.Text);
             Assert.Equal(80, character.ActualWidth);
-            var countdown = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
-            Assert.True(countdown.ActualWidth >= 300, "时间显示空间过窄");
+            var countdown = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
+            Assert.Equal(vm.TimerText, countdown.Text);
             var card = Assert.IsType<Border>(view.FindName("CountdownCard"));
             Assert.Equal(((SolidColorBrush)shell.Resources["ToolboxSurfaceBrush"]).Color, Assert.IsType<SolidColorBrush>(card.Background).Color);
             Assert.Same(card, ClosestBorder(character));
@@ -114,7 +114,7 @@ public sealed class CountdownCharacterLayoutTests
             if (dark) Assert.NotNull(character.Effect);
             else Assert.Null(character.Effect);
             AssertSeparatedRegions(view, card);
-            Assert.True(companion.ActualWidth - companion.MotionGroup.ActualWidth >= 140,
+            Assert.True(companion.ActualWidth - companion.MotionGroup.ActualWidth >= 80,
                 "右侧人物区须保留真实的水平活动空间。");
             _output.WriteLine($"width={width}; dark={dark}; overtime={overtime}; card={card.ActualWidth:0.##}x{card.ActualHeight:0.##}; area={companion.ActualWidth:0.##}x{companion.ActualHeight:0.##}");
             Assert.Equal(Visibility.Collapsed,
@@ -208,7 +208,7 @@ public sealed class CountdownCharacterLayoutTests
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Assert.Equal(Visibility.Visible, overdue.Visibility);
             Assert.Equal("你已无偿加班", overdue.Text);
-            Assert.Equal("00:15:00", Assert.IsType<TextBlock>(view.FindName("CountdownText")).Text);
+            Assert.Equal("00:15:00", Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText")).Text);
             Assert.Equal(Visibility.Collapsed,
                 Assert.IsType<TextBlock>(view.FindName("CountdownStatusText")).Visibility);
         }
@@ -255,21 +255,24 @@ public sealed class CountdownCharacterLayoutTests
 
     private static void AssertSeparatedRegions(WorkCountdownView view, Border card)
     {
-        var copy = Assert.IsType<StackPanel>(view.FindName("CountdownCopyPanel"));
+        var copy = Assert.IsAssignableFrom<Panel>(view.FindName("CountdownCopyPanel"));
         var area = Assert.IsType<Grid>(view.FindName("CountdownCharacterArea"));
+        var clock = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
         var companion = Assert.IsType<CountdownCompanion>(view.FindName("CountdownCharacter"));
         var copyBounds = new Rect(copy.TranslatePoint(new Point(), card), copy.RenderSize);
         var areaBounds = new Rect(area.TranslatePoint(new Point(), card), area.RenderSize);
-        Assert.True(copy.ActualWidth >= 300 && area.ActualWidth >= 220);
+        var clockBounds = clock.TransformToAncestor(card).TransformBounds(new Rect(clock.RenderSize));
+        Assert.True(copy.ActualWidth >= 130 && area.ActualWidth >= 130);
         Assert.True(area.ActualHeight >= 160, "右侧人物区须具备垂直活动空间。");
         Assert.Equal(copyBounds.Top, areaBounds.Top, 1);
-        Assert.Equal(20, areaBounds.Left - copyBounds.Right, 1);
-        Assert.True(areaBounds.Left >= copyBounds.Right + 20 - 0.1);
+        Assert.True(copyBounds.Right + 7 <= clockBounds.Left && clockBounds.Right + 7 <= areaBounds.Left);
+        Assert.InRange(Math.Abs(card.ActualWidth / 2 - clockBounds.Left - clockBounds.Width / 2), 0, 1);
+        Assert.True(clockBounds.Width >= 150 && clockBounds.Height >= 35);
         Assert.Equal(area.ActualWidth, companion.ActualWidth, 1);
         Assert.Equal(area.ActualHeight, companion.ActualHeight, 1);
         Assert.True(area.ClipToBounds);
-        Assert.Equal(card.ActualWidth - 11, areaBounds.Right, 1);
-        Assert.Equal(Math.Max(copy.ActualHeight, area.ActualHeight) + 22, card.ActualHeight, 1);
+        Assert.InRange(Math.Abs(card.ActualWidth - 11 - areaBounds.Right), 0, 1);
+        Assert.InRange(Math.Abs(Math.Max(copy.ActualHeight, area.ActualHeight) + 22 - card.ActualHeight), 0, 1);
         foreach (TextBlock text in Descendants<TextBlock>(copy).Where(text => text.Visibility == Visibility.Visible))
         {
             var bounds = new Rect(text.TranslatePoint(new Point(), card), text.RenderSize);

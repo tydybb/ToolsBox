@@ -17,9 +17,11 @@ public sealed class AttendancePanel : UserControl
     private readonly Func<bool> _consent;
     private readonly Func<DingTalkLocateResult> _locate;
     private readonly Button _confirmed;
+    private readonly Button _authorize;
     private readonly TextBlock _startupStatus=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,8)};
     private readonly TextBlock _settingsHint=new(){Text="保存设置：保存账号数据目录及仅今天有效的工作日 / 休息日选择。",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)};
     private readonly CheckBox _enabled=new(){Content="钉钉打卡提醒（同时注册登录自启，系统状态见下方）",FontWeight=FontWeights.SemiBold};
+    private readonly CheckBox _preferDingTalk=new(){Content="优先同步已授权的钉钉考勤",FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,4,0,4)};
     private readonly TextBox _path=new(){MinWidth=150,MinHeight=38,VerticalContentAlignment=VerticalAlignment.Center,ToolTip="留空自动定位；多个账号时请直接选择本人账号目录（含 DBFiles 的目录）"};
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,0)};
     private readonly ComboBox _day=new(){MinHeight=38,VerticalContentAlignment=VerticalAlignment.Center,ItemsSource=new[]{"今日：按日历","今日：需要提醒（工作日）","今日：不提醒（休息日）"}};
@@ -46,6 +48,23 @@ public sealed class AttendancePanel : UserControl
         });
         RegisterName("AttendanceStartupSettings",startupSettings);_details.Children.Add(startupSettings);
         _details.Children.Add(new TextBlock{Text="仅工作日 / 调休补班；启动、解锁、唤醒检查＋5 分钟轮询。手动确认不会生成打卡时间。",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10)});
+        RegisterName("PreferDingTalk",_preferDingTalk);
+        _details.Children.Add(_preferDingTalk);
+        _authorize=Button("授权钉钉",()=>
+        {
+            var requested=DateTime.Now;
+            _store.Update(o=>o with {PreferDingTalk=true,CheckRequestedAt=requested,DingTalkLoginRequestedAt=requested});
+            _preferDingTalk.IsChecked=true;
+            _launch();
+        });
+        RegisterName("AuthorizeDingTalk",_authorize);
+        _authorize.HorizontalAlignment=HorizontalAlignment.Left;
+        _details.Children.Add(_authorize);
+        _details.Children.Add(new TextBlock
+        {
+            Text="已授权可直接勾选并保存。首次授权或切换账号请点击“授权钉钉”，在浏览器中选择企业。授权后自动同步本人今天和昨天的打卡，按最晚有效下班卡结算。未授权时沿用本地读取。",
+            TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,10)
+        });
         _details.Children.Add(new TextBlock{Text="钉钉账号数据目录（留空自动定位，不是安装目录）"});
         var paths=new DockPanel{Margin=new Thickness(0,6,0,8)};
         var browse=Button("选择目录",()=>{var dialog=new OpenFolderDialog{Title="选择自己的钉钉账号数据目录"};if(dialog.ShowDialog()==true)_path.Text=dialog.FolderName;});
@@ -80,9 +99,8 @@ public sealed class AttendancePanel : UserControl
         _confirmed=Button("我已打卡",()=>_store.Update(o=>o with{ManualConfirmedOn=DateOnly.FromDateTime(DateTime.Now)}));
         actions.Children.Add(_confirmed);
         _details.Children.Add(actions);panel.Children.Add(_status);
-        var card=new Border{Child=panel,Padding=new Thickness(20),CornerRadius=new CornerRadius(12),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,0,16)};
-        card.SetResourceReference(Border.BackgroundProperty,"ToolboxSurfaceBrush");
-        card.SetResourceReference(Border.BorderBrushProperty,"ToolboxBorderBrush");
+        var card=new Border{Child=panel,Padding=new Thickness(20),Margin=new Thickness(0,0,0,16)};
+        card.SetResourceReference(StyleProperty,"ToolboxCardStyle");
         Content=card;
         _enabled.Click+=(_,_)=>Toggle();
         _enabled.Checked+=(_,_)=>UpdateDetailsVisibility();
@@ -103,6 +121,7 @@ public sealed class AttendancePanel : UserControl
     private void Load()
     {
         try{var o=_store.LoadOptions();_enabled.IsChecked=o.Enabled;_path.Text=o.AccountDirectory;
+            _preferDingTalk.IsChecked=o.PreferDingTalk;
             _day.SelectedIndex=o.OverrideDate==DateOnly.FromDateTime(DateTime.Now)&&o.OverrideWorkday.HasValue?(o.OverrideWorkday.Value?1:2):0;RefreshStatus();}
         catch(Exception){_enabled.IsChecked=false;_status.Text="无法读取打卡设置，未自动启用。";}
     }
@@ -110,10 +129,15 @@ public sealed class AttendancePanel : UserControl
     {
         string path=_path.Text.Trim().Trim('"');
         if(path.Length>0 && (!Path.IsPathFullyQualified(path)||!Directory.Exists(path)))throw new ArgumentException("请选择存在的完整数据目录，或留空自动定位。");
+        bool online=_preferDingTalk.IsChecked==true;
+        bool changed=online!=_store.LoadOptions().PreferDingTalk;
         _store.Update(o=>o with{AccountDirectory=path,OverrideDate=DateOnly.FromDateTime(DateTime.Now),
             OverrideWorkday=_day.SelectedIndex==0?null:_day.SelectedIndex==1,
-            HandledClockIn=o.AccountDirectory==path?o.HandledClockIn:null});
-        _settingsHint.Text="已保存账号目录和今日设置；今日设置不会影响明天。";
+            PreferDingTalk=online,DingTalkProfile=online?o.DingTalkProfile:null,
+            CheckRequestedAt=changed?DateTime.Now:o.CheckRequestedAt,
+            HandledClockIn=o.AccountDirectory==path && o.PreferDingTalk==online?o.HandledClockIn:null});
+        _settingsHint.Text=online?"已保存。可点击“立即检查”同步打卡，或点击“授权钉钉”更换账号。":"已保存本地读取和今日设置；今日设置不会影响明天。";
+        if(changed)_launch();
     }
     private void Toggle()
     {
@@ -141,28 +165,36 @@ public sealed class AttendancePanel : UserControl
             var o=_store.LoadOptions();var s=_store.LoadSnapshot();var today=DateOnly.FromDateTime(DateTime.Now);
             _enabled.IsChecked=o.Enabled;
             _startupStatus.Text=o.Enabled?AttendanceStartup.ReadStatus():"登录自启：本功能未启用。";
+            bool current=AttendanceCoordinator.IsCurrent(s,o,DateTime.Now);
             bool recognized=AttendanceCoordinator.IsConfirmed(s,o,DateTime.Now);
             bool manual=o.ManualConfirmedOn==today;
             _confirmed.IsEnabled=!recognized&&!manual;
             _confirmed.Content=recognized?"已打卡（已识别）":manual?"已打卡（手动确认）":"我已打卡";
-            if(o.Enabled && o.CheckRequestedAt is DateTime requested && requested.Date==DateTime.Today)
+            bool requestedToday=o.CheckRequestedAt?.Date==DateTime.Today;
+            bool pending=o.Enabled && requestedToday && s?.CompletedRequest!=o.CheckRequestedAt;
+            bool authorizing=pending && o.DingTalkLoginRequestedAt==o.CheckRequestedAt &&
+                DateTime.Now-o.CheckRequestedAt<TimeSpan.FromMinutes(3);
+            _authorize.IsEnabled=!authorizing;
+            if(authorizing)
             {
-                if(s?.CompletedRequest!=requested)
-                {
-                    _status.Text=DateTime.Now-requested>TimeSpan.FromSeconds(30)
-                        ? "检查尚未返回：可能正在读取或后台未响应，请确认已运行新版提醒进程后重试。"
-                        : "正在请求检查今日打卡，请稍候…（手动检查全天可用）";
-                    return;
-                }
-                if(s.AccountDirectory==o.AccountDirectory)
-                {
-                    _status.Text=$"{s.Message}\n最后检查：{s.CheckedAt:HH:mm:ss}" + (o.ManualConfirmedOn==today?"\n今日已手动确认，自动提醒仍保持停止。":"");
-                    return;
-                }
+                _status.Text="正在等待钉钉授权，请在浏览器中登录并选择企业。完成后会自动同步打卡。";
+                return;
+            }
+            if(pending)
+            {
+                _status.Text=DateTime.Now-o.CheckRequestedAt>TimeSpan.FromSeconds(30)
+                    ? "检查尚未返回：可能正在读取或后台未响应，请确认已运行新版提醒进程后重试。"
+                    : "正在请求检查今日打卡，请稍候…（手动检查全天可用）";
+                return;
+            }
+            if(o.Enabled && current && (requestedToday || s!.Punches is not null))
+            {
+                _status.Text=$"{s!.Message}\n最后检查：{s.CheckedAt:HH:mm:ss}" + (manual?"\n今日已手动确认，自动提醒仍保持停止。":"");
+                return;
             }
             _status.Text=!o.Enabled?"未启用：不读取钉钉，不启用本功能自启。":o.ManualConfirmedOn==today?"今日已手动确认打卡，停止提醒（未生成打卡时间）。":
                 !o.IsWorkday(today)?"今天不提醒；日历缺失或公司安排不同，可手动指定今日工作日。":
-                s?.CheckedAt.Date==DateTime.Today&&s.AccountDirectory==o.AccountDirectory?$"{s.Message}\n最后检查：{s.CheckedAt:HH:mm:ss}" : "已启用，等待早间检查。读取失败时仍可手动确认。";
+                current?$"{s!.Message}\n最后检查：{s.CheckedAt:HH:mm:ss}" : "已启用，等待早间检查。读取失败时仍可手动确认。";
         }
         catch(Exception){_status.Text="无法读取打卡状态，请检查设置文件访问权限。";}
     }

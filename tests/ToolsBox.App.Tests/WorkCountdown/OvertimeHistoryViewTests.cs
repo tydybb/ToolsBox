@@ -31,6 +31,7 @@ public sealed class OvertimeHistoryViewTests
 
         Assert.Equal(host.Model.OvertimeMonthText, host.Find<TextBlock>("OvertimeHistoryMonth").Text);
         Assert.Equal(host.Model.OvertimeSummaryText, host.Find<TextBlock>("OvertimeHistorySummary").Text);
+        Assert.Contains("整小时", Assert.IsType<string>(host.Find<TextBlock>("OvertimeHistorySummary").ToolTip));
         Assert.Same(host.Model.PreviousOvertimeMonthCommand, host.Find<Button>("PreviousOvertimeMonthButton").Command);
         Assert.Same(host.Model.NextOvertimeMonthCommand, host.Find<Button>("NextOvertimeMonthButton").Command);
         Assert.Same(host.Model.CurrentOvertimeMonthCommand, host.Find<Button>("CurrentOvertimeMonthButton").Command);
@@ -38,13 +39,26 @@ public sealed class OvertimeHistoryViewTests
         host.Find<Button>("RefreshOvertimeHistoryButton").Command.Execute(null);
         Assert.Equal(1, host.Model.RefreshCount);
 
+        var saveManual = host.Find<Button>("SaveManualOvertimeButton");
+        Assert.Same(host.Model.SaveManualOvertimeCommand, saveManual.Command);
+        saveManual.Command.Execute(null);
+        Assert.Equal(1, host.Model.ManualSaveCount);
+        Assert.Equal(host.Model.ManualOvertimeDateText, host.Find<TextBox>("ManualOvertimeDateInput").Text);
+        Assert.Equal(host.Model.ManualOvertimeHoursText, host.Find<TextBox>("ManualOvertimeHoursInput").Text);
+        Assert.Equal(host.Model.SaveManualOvertimeText, saveManual.Content);
+        Assert.Same(host.Model.EditSelectedOvertimeCommand, host.Find<Button>("EditSelectedOvertimeButton").Command);
+        Assert.Same(host.Model.CancelEditOvertimeCommand, host.Find<Button>("CancelEditOvertimeButton").Command);
+        Assert.Equal(host.Model.ManualOvertimeHint, host.Find<TextBlock>("OvertimeHistoryHint").Text);
+        Assert.Contains(Descendants<TextBlock>(host.Find<Border>("OvertimeHistoryCard")),
+            text => text.Text.Contains("同一天会覆盖原记录"));
+
         var grid = host.Find<DataGrid>("OvertimeHistoryGrid");
         Assert.Same(host.Model.OvertimeRecords, grid.ItemsSource);
         Assert.True(grid.IsReadOnly);
         Assert.False(grid.AutoGenerateColumns);
         Assert.False(grid.CanUserAddRows);
         Assert.False(grid.CanUserDeleteRows);
-        Assert.Equal(new[] { "日期", "类型", "上班", "实际下班", "实际加班" }, grid.Columns.Select(column => column.Header));
+        Assert.Equal(new[] { "日期", "类型", "上班", "实际下班", "计入加班" }, grid.Columns.Select(column => column.Header));
         Assert.Equal(new[] { "DateText", "DayTypeText", "StartedAtText", "FinishedAtText", "DurationText" },
             grid.Columns.Cast<DataGridTextColumn>().Select(column => Assert.IsType<Binding>(column.Binding).Path.Path));
         Assert.InRange(grid.MinHeight, 110, 160);
@@ -61,7 +75,7 @@ public sealed class OvertimeHistoryViewTests
         Assert.Equal(Visibility.Collapsed, host.Find<DataGrid>("OvertimeHistoryGrid").Visibility);
         Assert.Equal(Visibility.Visible, host.Find<TextBlock>("OvertimeHistoryEmpty").Visibility);
         Assert.Contains("暂无下班记录", host.Find<TextBlock>("OvertimeHistoryEmpty").Text);
-        Assert.Equal("月合计：0 天 · 0 小时 0 分钟", host.Find<TextBlock>("OvertimeHistorySummary").Text);
+        Assert.Equal("已记录 0 天 · 加班合计 0小时", host.Find<TextBlock>("OvertimeHistorySummary").Text);
         var error = host.Find<TextBlock>("OvertimeHistoryError");
         Assert.Equal(Visibility.Collapsed, error.Visibility);
         host.Model.OvertimeHistoryError = "保存失败，请刷新重试。";
@@ -114,7 +128,7 @@ public sealed class OvertimeHistoryViewTests
             foreach (DataGridCell cell in cells)
                 Assert.Equal(VerticalAlignment.Center, cell.VerticalContentAlignment);
             Assert.Contains(Descendants<TextBlock>(grid), text => text.Text == "10-25 02:15");
-            Assert.Contains(Descendants<TextBlock>(grid), text => text.Text == "100小时30分20秒");
+            Assert.Contains(Descendants<TextBlock>(grid), text => text.Text == "100小时");
             Assert.DoesNotContain(Descendants<ScrollBar>(grid), candidate =>
                 candidate.Orientation == Orientation.Horizontal && candidate.Visibility == Visibility.Visible);
             var bar = Descendants<ScrollBar>(grid).First(candidate => candidate.Orientation == Orientation.Vertical);
@@ -235,19 +249,37 @@ public sealed class OvertimeHistoryViewTests
     public sealed class HistoryModel : INotifyPropertyChanged
     {
         private string _error = "";
-        public HistoryModel() => RefreshOvertimeHistoryCommand = new TestCommand(() => RefreshCount++);
+        public HistoryModel()
+        {
+            RefreshOvertimeHistoryCommand = new TestCommand(() => RefreshCount++);
+            SaveManualOvertimeCommand = new TestCommand(() => ManualSaveCount++);
+            EditSelectedOvertimeCommand = new TestCommand();
+            CancelEditOvertimeCommand = new TestCommand();
+        }
         public ObservableCollection<HistoryRow> OvertimeRecords { get; } = new(Enumerable.Range(1, 12)
-            .Select(day => new HistoryRow($"2026-10-{day:00}", "工作日", "08:30", "10-25 02:15", "100小时30分20秒")));
+            .Select(day => new HistoryRow($"2026-10-{day:00}", "工作日", "08:30", "10-25 02:15", "100小时")));
         public string OvertimeMonthText => "2026年10月";
-        public string OvertimeSummaryText => HasOvertimeRecords ? "月合计：12 天 · 27 小时 0 分钟" : "月合计：0 天 · 0 小时 0 分钟";
+        public string OvertimeSummaryText => HasOvertimeRecords ? "已记录 12 天 · 加班合计 1200小时" : "已记录 0 天 · 加班合计 0小时";
         public bool HasOvertimeRecords => OvertimeRecords.Count > 0;
         public bool HasNoOvertimeRecords => !HasOvertimeRecords;
         public string OvertimeHistoryError { get => _error; set { _error = value; OnChanged(); } }
+        public string ManualOvertimeDateText { get; set; } = "2026-10-24";
+        public string ManualOvertimeHoursText { get; set; } = "3";
+        public object? SelectedOvertimeRecord { get; set; }
+        public bool IsEditingOvertime { get; set; }
+        public string SaveManualOvertimeText => IsEditingOvertime ? "保存修改" : "保存记录";
+        public string ManualOvertimeHint => IsEditingOvertime
+            ? "正在编辑 2026-10-24 的记录；保存后会按手动记录处理，同一天会覆盖原记录。"
+            : "手动记录按上班日期归档，保存后立即计入所选月份；同一天会覆盖原记录。";
         public ICommand PreviousOvertimeMonthCommand { get; } = new TestCommand();
         public ICommand NextOvertimeMonthCommand { get; } = new TestCommand();
         public ICommand CurrentOvertimeMonthCommand { get; } = new TestCommand();
         public ICommand RefreshOvertimeHistoryCommand { get; }
+        public ICommand SaveManualOvertimeCommand { get; }
+        public ICommand EditSelectedOvertimeCommand { get; }
+        public ICommand CancelEditOvertimeCommand { get; }
         public int RefreshCount { get; private set; }
+        public int ManualSaveCount { get; private set; }
         public void SetEmptyMonth()
         {
             OvertimeRecords.Clear();

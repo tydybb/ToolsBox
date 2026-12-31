@@ -108,8 +108,7 @@ public static class CountdownCardPresentationSelector
         };
     }
 
-    private static HolidayMoment SafeHolidayMoment(DateOnly date) =>
-        date.Year == 2026 ? HolidayFunCopy.Detect(date) : default;
+    private static HolidayMoment SafeHolidayMoment(DateOnly date) => HolidayFunCopy.Detect(date);
 
     private static Copy WithHolidayName(Copy copy, string name) => copy with
     {

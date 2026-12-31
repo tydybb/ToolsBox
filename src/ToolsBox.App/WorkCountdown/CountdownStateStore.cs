@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ToolsBox.Core.WorkCountdown;
 
 namespace ToolsBox.App.WorkCountdown;
 
@@ -11,7 +12,12 @@ public sealed record CountdownState(
     [property: JsonRequired] string StartTime,
     [property: JsonRequired] CountdownDayMode Mode,
     [property: JsonRequired] int OvertimeHours,
-    DateTime? FinishedAt = null);
+    DateTime? FinishedAt = null)
+{
+    // Optional for old JSON. A running task keeps its applied rules when the annual data changes.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DayKind? AppliedKind { get; init; }
+}
 
 public interface ICountdownStateStore
 {

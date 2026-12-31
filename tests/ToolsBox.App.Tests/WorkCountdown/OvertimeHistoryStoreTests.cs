@@ -263,6 +263,87 @@ public sealed class OvertimeHistoryStoreTests : IDisposable
         File.WriteAllText(HistoryPath, JsonSerializer.Serialize(new { Version = 1, Records = records }));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ManualEntryRoundTripsAndRecoveryNeverOverwritesIt(int storeKind)
+    {
+        IOvertimeHistoryStore store = storeKind switch
+        {
+            0 => new JsonOvertimeHistoryStore(HistoryPath),
+            1 => new MemoryOvertimeHistoryStore(),
+            _ => new LegacyHistoryStore()
+        };
+        var date = new DateOnly(2026, 11, 5);
+        var manual = ManualRecord(date, 3);
+        store.Upsert(manual);
+
+        store.UpsertIfNewer(Record(date, 22));
+
+        Assert.Equal(manual, Assert.Single(store.Load()));
+        IOvertimeHistoryStore reopened = storeKind == 0 ? new JsonOvertimeHistoryStore(HistoryPath) : store;
+        Assert.Equal(manual, Assert.Single(reopened.Load()));
+        Assert.True(Assert.Single(reopened.Load()).Manual);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void InvalidManualEntriesAreRejectedOnReadAndWrite(int storeKind)
+    {
+        var date = new DateOnly(2026, 11, 5);
+        var start = date.ToDateTime(TimeOnly.MinValue);
+        var valid = ManualRecord(date, 3);
+        OvertimeRecord[] invalid =
+        [
+            valid with { NormalEnd = start.AddHours(18) },
+            valid with { OvertimeTicks = TimeSpan.FromMinutes(90).Ticks },
+            valid with { OvertimeTicks = TimeSpan.Zero.Ticks },
+            valid with { FinishedAt = start.AddHours(4) },
+            valid with { WorkDate = date.AddDays(1) }
+        ];
+        foreach (var record in invalid)
+        {
+            IOvertimeHistoryStore store = storeKind == 0 ? new JsonOvertimeHistoryStore(HistoryPath) : new MemoryOvertimeHistoryStore();
+            Assert.Throws<InvalidDataException>(() => store.Upsert(record));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void RemoveAndReplaceMoveOrDeleteRecords(int storeKind)
+    {
+        IOvertimeHistoryStore store = storeKind switch
+        {
+            0 => new JsonOvertimeHistoryStore(HistoryPath),
+            1 => new MemoryOvertimeHistoryStore(),
+            _ => new LegacyHistoryStore()
+        };
+        var firstDate = new DateOnly(2026, 11, 5);
+        var secondDate = new DateOnly(2026, 11, 6);
+        store.Upsert(ManualRecord(firstDate, 3));
+        var moved = ManualRecord(secondDate, 5);
+
+        store.Replace(firstDate, moved);
+
+        Assert.Equal(moved, Assert.Single(store.Load()));
+        IOvertimeHistoryStore reopened = storeKind == 0 ? new JsonOvertimeHistoryStore(HistoryPath) : store;
+        Assert.Equal(moved, Assert.Single(reopened.Load()));
+
+        store.Remove(secondDate);
+        Assert.Empty(store.Load());
+        Assert.Empty((storeKind == 0 ? new JsonOvertimeHistoryStore(HistoryPath) : store).Load());
+    }
+
+    private static OvertimeRecord ManualRecord(DateOnly date, int hours)
+    {
+        var start = date.ToDateTime(TimeOnly.MinValue);
+        return new(date, start, null, start.AddHours(hours), TimeSpan.FromHours(hours).Ticks, true);
+    }
+
     private static OvertimeRecord Record(DateOnly date, int finishHour)
     {
         var start = date.ToDateTime(new TimeOnly(8, 0));
@@ -277,6 +358,7 @@ public sealed class OvertimeHistoryStoreTests : IDisposable
         private readonly MemoryOvertimeHistoryStore _inner = new();
         public IReadOnlyList<OvertimeRecord> Load() => _inner.Load();
         public void Upsert(OvertimeRecord record) => _inner.Upsert(record);
+        public void Remove(DateOnly workDate) => _inner.Remove(workDate);
     }
 
     public void Dispose()

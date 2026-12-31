@@ -97,22 +97,22 @@ public sealed class WorkCountdownViewFlavorTests
 
             var card = Assert.IsType<Border>(view.FindName("CountdownCard"));
             var flavor = Assert.IsType<TextBlock>(view.FindName("FlavorText"));
-            var timer = Assert.IsType<TextBlock>(view.FindName("CountdownText"));
+            var timer = Assert.IsType<FlipCountdownClock>(view.FindName("CountdownText"));
             var attendance = Assert.IsType<TextBlock>(view.FindName("AttendanceText"));
             var caption = Assert.IsType<TextBlock>(view.FindName("CountdownCharacterCaption"));
             Assert.Equal(vm.Card.Headline, flavor.Text);
             Assert.Equal(vm.TimerText, timer.Text);
             Assert.Equal(vm.AttendanceText, attendance.Text);
             Assert.Equal(vm.Card.Caption, caption.Text);
-            Assert.All(new[] { flavor, timer, attendance, caption }, text =>
+            Assert.All(new FrameworkElement[] { flavor, timer, attendance, caption }, text =>
             {
                 Assert.Equal(Visibility.Visible, text.Visibility);
                 var bounds = new Rect(text.TranslatePoint(new Point(), card), text.RenderSize);
                 Assert.True(bounds.Top >= 0 && bounds.Bottom <= card.ActualHeight,
                     $"{text.Name} extends outside the card: {bounds}; card height={card.ActualHeight}");
             });
-            Assert.True(flavor.TranslatePoint(new Point(), card).Y + flavor.ActualHeight <=
-                timer.TranslatePoint(new Point(), card).Y);
+            var timerBounds = timer.TransformToAncestor(card).TransformBounds(new Rect(timer.RenderSize));
+            Assert.InRange(Math.Abs(card.ActualWidth / 2 - timerBounds.Left - timerBounds.Width / 2), 0, 1);
             Assert.Equal(((SolidColorBrush)shell.Resources["ToolboxWarningTextBrush"]).Color,
                 Assert.IsType<SolidColorBrush>(attendance.Foreground).Color);
             Assert.Equal(((SolidColorBrush)shell.Resources["ToolboxWarningTextBrush"]).Color,
@@ -124,8 +124,8 @@ public sealed class WorkCountdownViewFlavorTests
             Assert.Equal(state == "overtime" ? Visibility.Visible : Visibility.Collapsed,
                 Assert.IsType<StackPanel>(view.FindName("OvertimePanel")).Visibility);
             TextBlock[] readingOrder = state == "overtime"
-                ? [flavor, timer, attendance, duration, caption]
-                : [flavor, timer, attendance, caption];
+                ? [flavor, attendance, duration, caption]
+                : [flavor, attendance, caption];
             double textLeft = flavor.TranslatePoint(new Point(), card).X;
             foreach (TextBlock text in readingOrder)
                 Assert.Equal(textLeft, text.TranslatePoint(new Point(), card).X, 1);
@@ -145,13 +145,13 @@ public sealed class WorkCountdownViewFlavorTests
             var companion = Assert.IsType<CountdownCompanion>(view.FindName("CountdownCharacter"));
             Assert.Equal(80, companion.Sticker.ActualWidth);
             Assert.Equal(vm.Reaction.CharacterName, companion.NameText.Text);
-            var copy = Assert.IsType<StackPanel>(view.FindName("CountdownCopyPanel"));
+            var copy = Assert.IsAssignableFrom<Panel>(view.FindName("CountdownCopyPanel"));
             var area = Assert.IsType<Grid>(view.FindName("CountdownCharacterArea"));
-            Assert.Equal(20, area.TranslatePoint(new Point(), card).X -
-                copy.TranslatePoint(new Point(), card).X - copy.ActualWidth, 1);
+            Assert.True(copy.TranslatePoint(new Point(copy.ActualWidth, 0), card).X + 7 <= timerBounds.Left);
+            Assert.True(timerBounds.Right + 7 <= area.TranslatePoint(new Point(), card).X);
             Assert.Equal(area.ActualWidth, companion.ActualWidth, 1);
             Assert.Equal(area.ActualHeight, companion.ActualHeight, 1);
-            Assert.True(companion.ActualWidth >= 220 && companion.ActualHeight >= 160);
+            Assert.True(companion.ActualWidth >= 130 && companion.ActualHeight >= 160);
             Assert.True(double.IsNaN(card.Height), "Card height must follow content without clipping.");
             _output.WriteLine($"state={state}; dark={dark}; card={card.ActualWidth:0.##}x{card.ActualHeight:0.##}; flavor={flavor.Text}; attendance={attendance.Text}");
             WpfTestSnapshot.SaveWindowContent(shell, 760, 640, $"countdown-copy-{state}-{(dark ? "dark" : "light")}.png");

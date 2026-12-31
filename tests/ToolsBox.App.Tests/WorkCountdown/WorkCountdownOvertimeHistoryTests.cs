@@ -67,13 +67,13 @@ public sealed class WorkCountdownOvertimeHistoryTests
         vm.StartTimeText = "19:30";
         vm.StartCommand.Execute(null);
         vm.FinishCommand.Execute(null);
-        Assert.Contains("0小时30分钟", Assert.Single(vm.OvertimeRecords).DurationText);
+        Assert.Empty(vm.OvertimeRecords);
         Assert.Equal("", vm.OvertimeHistoryError);
     }
 
     [Theory]
     [InlineData(18, 0, "0小时")]
-    [InlineData(19, 15, "30分钟")]
+    [InlineData(19, 15, "0小时")]
     [InlineData(21, 0, "2小时")]
     public void FinishRecordsNetActualOvertimeNotTheDraftOrPlannedHours(int hour, int minute, string expected)
     {
@@ -88,8 +88,17 @@ public sealed class WorkCountdownOvertimeHistoryTests
         vm.DayMode = CountdownDayMode.RestDay;
         now = new(2026, 10, 23, hour, minute, 0);
         vm.FinishCommand.Execute(null);
+        Assert.Equal("", vm.OvertimeHistoryError);
+        Assert.Equal("09:30", vm.Schedule!.Start.ToString("HH:mm"));
+        Assert.NotNull(vm.Schedule.NormalEnd);
+        if (expected == "0小时")
+        {
+            Assert.Empty(Rows(vm));
+            Assert.Equal("已记录 0 天 · 加班合计 0小时", vm.OvertimeSummaryText);
+            return;
+        }
         var row = Assert.Single(Rows(vm));
-        Assert.Contains(expected, Get<string>(row, "DurationText"));
+        Assert.Equal(expected, Get<string>(row, "DurationText"));
         Assert.Equal("09:30", Get<string>(row, "StartedAtText"));
         Assert.Equal("2026-10-23", Get<string>(row, "DateText"));
         Assert.Equal("工作日", Get<string>(row, "DayTypeText"));
@@ -107,9 +116,9 @@ public sealed class WorkCountdownOvertimeHistoryTests
         now = now.Date.AddHours(20);
         vm.FinishCommand.Execute(null);
         var row = Assert.Single(Rows(vm));
-        Assert.Contains("10小时30分钟", Get<string>(row, "DurationText"));
+        Assert.Equal("10小时", Get<string>(row, "DurationText"));
         Assert.Equal("休息日", Get<string>(row, "DayTypeText"));
-        Assert.Contains("10小时30分钟", Get<string>(vm, "OvertimeSummaryText"));
+        Assert.Equal("已记录 1 天 · 加班合计 10小时", Get<string>(vm, "OvertimeSummaryText"));
     }
 
     [Fact]
@@ -121,7 +130,7 @@ public sealed class WorkCountdownOvertimeHistoryTests
         vm.StartCommand.Execute(null);
         vm.FinishCommand.Execute(null);
         vm.FinishCommand.Execute(null);
-        Assert.Single(Rows(vm));
+        Assert.Empty(Rows(vm));
         now = now.Date.AddHours(21);
         vm.StartCommand.Execute(null);
         vm.FinishCommand.Execute(null);
@@ -133,7 +142,7 @@ public sealed class WorkCountdownOvertimeHistoryTests
     [Fact]
     public void NewMonthStartsAtZeroAndPreviousMonthRemainsBrowsable()
     {
-        DateTime now = new(2026, 10, 30, 19, 0, 0);
+        DateTime now = new(2026, 10, 30, 20, 0, 0);
         using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false);
         vm.StartTimeText = "09:30";
         vm.StartCommand.Execute(null);
@@ -175,7 +184,7 @@ public sealed class WorkCountdownOvertimeHistoryTests
     }
 
     [Fact]
-    public void CrossMonthOvernightFinishBelongsToItsWorkDateAndKeepsSeconds()
+    public void CrossMonthOvernightFinishBelongsToItsWorkDateAndCountsOnlyCompleteHours()
     {
         DateTime now = new(2026, 10, 31, 9, 0, 0);
         using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false);
@@ -189,7 +198,244 @@ public sealed class WorkCountdownOvertimeHistoryTests
         var row = Assert.Single(Rows(vm));
         Assert.Equal("2026-10-31", Get<string>(row, "DateText"));
         Assert.Equal("11-01 00:00", Get<string>(row, "FinishedAtText"));
-        Assert.Contains("14小时30分钟30秒", Get<string>(row, "DurationText"));
+        Assert.Equal("14小时", Get<string>(row, "DurationText"));
+        Assert.Equal(new TimeSpan(14, 30, 30).Ticks, Assert.Single(vm.OvertimeRecords).Record.OvertimeTicks);
+    }
+
+    [Fact]
+    public void ManualEntryAddsDateAndWholeHoursAndReplacesSameDate()
+    {
+        DateTime now = new(2026, 11, 7, 12, 0, 0);
+        var history = new MemoryOvertimeHistoryStore();
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, history);
+
+        vm.ManualOvertimeDateText = "2026-11-05";
+        vm.ManualOvertimeHoursText = "3";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        Assert.Equal("", vm.OvertimeHistoryError);
+        var row = Assert.Single(Rows(vm));
+        Assert.Equal("2026-11-05", Get<string>(row, "DateText"));
+        Assert.Equal("手动录入", Get<string>(row, "DayTypeText"));
+        Assert.Equal("—", Get<string>(row, "StartedAtText"));
+        Assert.Equal("—", Get<string>(row, "FinishedAtText"));
+        Assert.Equal("3小时", Get<string>(row, "DurationText"));
+        Assert.Equal("已记录 1 天 · 加班合计 3小时", vm.OvertimeSummaryText);
+        Assert.True(Assert.Single(history.Load()).Manual);
+
+        vm.ManualOvertimeDateText = "2026/11/06";
+        vm.ManualOvertimeHoursText = "5";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        Assert.Equal("已记录 2 天 · 加班合计 8小时", vm.OvertimeSummaryText);
+        Assert.Equal("5小时", Get<string>(Rows(vm)[0], "DurationText"));
+        Assert.Equal(2, history.Load().Count);
+
+        vm.ManualOvertimeHoursText = "2";
+        vm.SaveManualOvertimeCommand.Execute(null);
+        var replaced = Assert.Single(history.Load(), record => record.WorkDate == new DateOnly(2026, 11, 6));
+        Assert.Equal(TimeSpan.FromHours(2).Ticks, replaced.OvertimeTicks);
+        Assert.Equal("已记录 2 天 · 加班合计 5小时", vm.OvertimeSummaryText);
+    }
+
+    [Theory]
+    [InlineData("2026-11-05", "0")]
+    [InlineData("2026-11-05", "25")]
+    [InlineData("2026-11-05", "1.5")]
+    [InlineData("2026-11-05", "abc")]
+    [InlineData("2026-11-08", "2")]
+    [InlineData("2026-13-01", "2")]
+    [InlineData("", "2")]
+    public void InvalidManualEntryIsRejectedWithoutWritingHistory(string date, string hours)
+    {
+        DateTime now = new(2026, 11, 7, 12, 0, 0);
+        var history = new MemoryOvertimeHistoryStore();
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, history);
+
+        vm.ManualOvertimeDateText = date;
+        vm.ManualOvertimeHoursText = hours;
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        Assert.NotEmpty(vm.OvertimeHistoryError);
+        Assert.Empty(Rows(vm));
+        Assert.Empty(history.Load());
+        Assert.Equal("已记录 0 天 · 加班合计 0小时", vm.OvertimeSummaryText);
+    }
+
+    [Fact]
+    public void ManualEntryAutomaticallyShowsItsOwnMonth()
+    {
+        DateTime now = new(2026, 11, 7, 12, 0, 0);
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, new MemoryOvertimeHistoryStore());
+        vm.ManualOvertimeDateText = "2026-10-31";
+        vm.ManualOvertimeHoursText = "4";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        Assert.Equal("2026年10月", vm.OvertimeMonthText);
+        Assert.Equal("4小时", Get<string>(Assert.Single(Rows(vm)), "DurationText"));
+
+        vm.CurrentOvertimeMonthCommand.Execute(null);
+        Assert.Equal("2026年11月", vm.OvertimeMonthText);
+        Assert.Empty(Rows(vm));
+
+        vm.PreviousOvertimeMonthCommand.Execute(null);
+        Assert.Equal("2026年10月", vm.OvertimeMonthText);
+        Assert.Single(Rows(vm));
+    }
+
+    [Fact]
+    public void ManualEntryIsNotOverwrittenByStaleFinishRecovery()
+    {
+        var date = new DateOnly(2026, 11, 5);
+        var start = date.ToDateTime(TimeOnly.MinValue);
+        var manual = new OvertimeRecord(date, start, null, start.AddHours(3), TimeSpan.FromHours(3).Ticks, true);
+        var history = new MemoryOvertimeHistoryStore();
+        history.Upsert(manual);
+        var state = new StateStore
+        {
+            State = new(date, "09:30", CountdownDayMode.Workday, 0, new DateTime(2026, 11, 5, 20, 0, 0))
+        };
+
+        using var vm = new WorkCountdownViewModel(() => new(2026, 11, 6, 9, 0, 0), state, false, history);
+
+        var stored = Assert.Single(history.Load());
+        Assert.True(stored.Manual);
+        Assert.Equal(manual, stored);
+        Assert.Equal("3小时", Get<string>(Assert.Single(Rows(vm)), "DurationText"));
+    }
+
+    [Fact]
+    public void ManualEntrySurvivesJsonRoundTrip()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "ToolsBox-manual-overtime-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string path = Path.Combine(root, "overtime-history.json");
+            using (var vm = new WorkCountdownViewModel(() => new(2026, 11, 7, 12, 0, 0),
+                       new StateStore(), false, new JsonOvertimeHistoryStore(path)))
+            {
+                vm.ManualOvertimeDateText = "2026-11-06";
+                vm.ManualOvertimeHoursText = "6";
+                vm.SaveManualOvertimeCommand.Execute(null);
+            }
+
+            using var reopened = new WorkCountdownViewModel(() => new(2026, 11, 7, 12, 0, 0),
+                new StateStore(), false, new JsonOvertimeHistoryStore(path));
+            var row = Assert.Single(Rows(reopened));
+            Assert.Equal("2026-11-06", Get<string>(row, "DateText"));
+            Assert.Equal("手动录入", Get<string>(row, "DayTypeText"));
+            Assert.Equal("6小时", Get<string>(row, "DurationText"));
+            Assert.True(Assert.Single(reopened.OvertimeRecords).Record.Manual);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ManualEntryCanBeEditedBySelectingAndChangingDateAndHours()
+    {
+        DateTime now = new(2026, 11, 7, 12, 0, 0);
+        var history = new MemoryOvertimeHistoryStore();
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, history);
+        vm.ManualOvertimeDateText = "2026-11-05";
+        vm.ManualOvertimeHoursText = "3";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        vm.SelectedOvertimeRecord = Assert.IsType<OvertimeRecordRow>(Assert.Single(Rows(vm)));
+        Assert.True(vm.EditSelectedOvertimeCommand.CanExecute(null));
+        vm.EditSelectedOvertimeCommand.Execute(null);
+
+        Assert.True(vm.IsEditingOvertime);
+        Assert.Equal("2026-11-05", vm.ManualOvertimeDateText);
+        Assert.Equal("3", vm.ManualOvertimeHoursText);
+        Assert.Equal("保存修改", vm.SaveManualOvertimeText);
+        Assert.Contains("正在编辑 2026-11-05", vm.ManualOvertimeHint);
+
+        vm.ManualOvertimeHoursText = "5";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        Assert.False(vm.IsEditingOvertime);
+        Assert.Equal("保存记录", vm.SaveManualOvertimeText);
+        var edited = Assert.IsType<OvertimeRecordRow>(Assert.Single(Rows(vm)));
+        Assert.Equal("2026-11-05", edited.DateText);
+        Assert.Equal("5小时", edited.DurationText);
+        Assert.Equal("已记录 1 天 · 加班合计 5小时", vm.OvertimeSummaryText);
+        Assert.Equal(TimeSpan.FromHours(5).Ticks, Assert.Single(history.Load()).OvertimeTicks);
+
+        vm.SelectedOvertimeRecord = edited;
+        vm.EditSelectedOvertimeCommand.Execute(null);
+        vm.ManualOvertimeDateText = "2026-11-04";
+        vm.ManualOvertimeHoursText = "2";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        var moved = Assert.Single(history.Load());
+        Assert.Equal(new DateOnly(2026, 11, 4), moved.WorkDate);
+        Assert.Equal(TimeSpan.FromHours(2).Ticks, moved.OvertimeTicks);
+        Assert.Equal("2026-11-04", Get<string>(Assert.Single(Rows(vm)), "DateText"));
+        Assert.Equal("已记录 1 天 · 加班合计 2小时", vm.OvertimeSummaryText);
+    }
+
+    [Fact]
+    public void CancelEditingRestoresTheDraftWithoutChangingTheRecord()
+    {
+        DateTime now = new(2026, 11, 7, 12, 0, 0);
+        var history = new MemoryOvertimeHistoryStore();
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, history);
+        vm.ManualOvertimeDateText = "2026-11-05";
+        vm.ManualOvertimeHoursText = "3";
+        vm.SaveManualOvertimeCommand.Execute(null);
+        var original = Assert.Single(history.Load());
+
+        vm.SelectedOvertimeRecord = Assert.IsType<OvertimeRecordRow>(Assert.Single(Rows(vm)));
+        vm.EditSelectedOvertimeCommand.Execute(null);
+        vm.ManualOvertimeDateText = "2026-11-01";
+        vm.ManualOvertimeHoursText = "9";
+        vm.CancelEditOvertimeCommand.Execute(null);
+
+        Assert.False(vm.IsEditingOvertime);
+        Assert.Equal("2026-11-07", vm.ManualOvertimeDateText);
+        Assert.Equal("", vm.ManualOvertimeHoursText);
+        Assert.Equal(original, Assert.Single(history.Load()));
+    }
+
+    [Fact]
+    public void EditingAnAutomaticRecordConvertsItToAManualEntry()
+    {
+        DateTime now = new(2026, 11, 6, 10, 0, 0);
+        var history = new MemoryOvertimeHistoryStore();
+        using var vm = new WorkCountdownViewModel(() => now, new StateStore(), false, history);
+        vm.DayMode = CountdownDayMode.Workday;
+        vm.StartTimeText = "09:30";
+        vm.StartCommand.Execute(null);
+        now = new(2026, 11, 6, 21, 0, 0);
+        vm.FinishCommand.Execute(null);
+        var automatic = Assert.IsType<OvertimeRecordRow>(Assert.Single(Rows(vm)));
+        Assert.False(automatic.Record.Manual);
+        Assert.Equal("工作日", automatic.DayTypeText);
+        Assert.Equal("2小时", automatic.DurationText);
+
+        vm.SelectedOvertimeRecord = automatic;
+        vm.EditSelectedOvertimeCommand.Execute(null);
+        vm.ManualOvertimeHoursText = "4";
+        vm.SaveManualOvertimeCommand.Execute(null);
+
+        var edited = Assert.Single(history.Load());
+        Assert.True(edited.Manual);
+        Assert.Equal(new DateOnly(2026, 11, 6), edited.WorkDate);
+        Assert.Equal(TimeSpan.FromHours(4).Ticks, edited.OvertimeTicks);
+        var row = Assert.IsType<OvertimeRecordRow>(Assert.Single(Rows(vm)));
+        Assert.Equal("手动录入", row.DayTypeText);
+        Assert.Equal("4小时", row.DurationText);
+    }
+
+    [Fact]
+    public void EditRequiresASelectedRow()
+    {
+        using var vm = new WorkCountdownViewModel(() => new(2026, 11, 7, 12, 0, 0),
+            new StateStore(), false, new MemoryOvertimeHistoryStore());
+        Assert.False(vm.EditSelectedOvertimeCommand.CanExecute(null));
+        vm.EditSelectedOvertimeCommand.Execute(null);
+        Assert.Contains("请先在列表中选择", vm.OvertimeHistoryError);
+        Assert.False(vm.IsEditingOvertime);
     }
 
     private static object[] Rows(object vm) => Get<IEnumerable>(vm, "OvertimeRecords").Cast<object>().ToArray();
@@ -220,6 +466,11 @@ public sealed class WorkCountdownOvertimeHistoryTests
             if (FailWrite || FailRead) throw new IOException("synthetic write failure");
             _inner.Upsert(record);
             SuccessfulWrites++;
+        }
+        public void Remove(DateOnly workDate)
+        {
+            if (FailWrite || FailRead) throw new IOException("synthetic write failure");
+            _inner.Remove(workDate);
         }
     }
 }

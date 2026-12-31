@@ -11,7 +11,9 @@ namespace ToolsBox.App;
 
 public partial class App : Application
 {
+#if !TOOLSBOX_LITE
     private Attendance.AttendanceHost? _attendanceHost;
+#endif
     private ToolboxExitChannel? _exitChannel;
     private System.Threading.Timer? _exitWatcher;
     private System.Threading.Timer? _exitDeadline;
@@ -46,6 +48,7 @@ public partial class App : Application
         base.OnStartup(e);
         // One ordinary read per process: a failed SQLite initializer cannot poison the resident agent.
         // Invalid worker arguments must never fall through to administrator/main-window startup.
+#if !TOOLSBOX_LITE
         if (e.Args.Contains("--attendance-read-worker", StringComparer.Ordinal))
         {
             if (e.Args.Length != 1) { Shutdown(1); return; }
@@ -53,17 +56,24 @@ public partial class App : Application
             catch { Shutdown(1); }
             return;
         }
-        if(e.Args.Length==0 || e.Args.Contains("--administrator-start") || e.Args.Contains("--attendance-agent") || e.Args.Contains("--web-resources"))
+#endif
+        if(e.Args.Length==0 || e.Args.Contains("--administrator-start")
+#if !TOOLSBOX_LITE
+            || e.Args.Contains("--attendance-agent") || e.Args.Contains("--web-resources")
+#endif
+        )
         {
             _exitChannel=new ToolboxExitChannel();
             _exitWatcher=new System.Threading.Timer(_=>{if(_exitChannel.ShouldExit())BeginCoordinatedExit();},null,500,500);
         }
 
+#if !TOOLSBOX_LITE
         if(e.Args.Length==1 && e.Args[0]=="--attendance-agent")
         {
             try
             {
                 if(!new Attendance.AttendanceStore().LoadOptions().Enabled){Shutdown(0);return;}
+                HolidayCalendar.HolidayCalendarRuntime.Start();
                 _attendanceHost=Attendance.AttendanceHost.Start();
                 if(_attendanceHost is null)Shutdown(0);
             }
@@ -83,6 +93,7 @@ public partial class App : Application
             browser.WatchParent(parentId, parentTicks);
             return;
         }
+#endif
 
         if (e.Args.Length == 1 && e.Args[0] == "--file-path-worker")
         {
@@ -170,6 +181,7 @@ public partial class App : Application
             Shutdown(1);return;
         }
         ShutdownMode = ShutdownMode.OnMainWindowClose;
+        HolidayCalendar.HolidayCalendarRuntime.Start();
         MainWindow = new MainWindow();
         MainWindow.Show();
         _activationTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
@@ -184,6 +196,11 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _exitWatcher?.Dispose();
-        _activationTimer?.Stop();_mainInstance?.Dispose();_attendanceHost?.Dispose();base.OnExit(e);
+        HolidayCalendar.HolidayCalendarRuntime.Stop();
+        _activationTimer?.Stop();_mainInstance?.Dispose();
+#if !TOOLSBOX_LITE
+        _attendanceHost?.Dispose();
+#endif
+        base.OnExit(e);
     }
 }

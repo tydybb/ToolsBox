@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows.Threading;
 using ToolsBox.App.Infrastructure;
 using ToolsBox.Core.WorkCountdown;
+using ToolsBox.App.HolidayCalendar;
 
 namespace ToolsBox.App.WorkCountdown;
 
@@ -14,6 +15,7 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
     private readonly Func<DateTime> _now;
     private readonly ICountdownStateStore _store;
     private readonly DispatcherTimer? _timer;
+    private readonly Dispatcher _calendarDispatcher;
     private DateTime _currentTime;
     private string _startTimeText = "08:30";
     private string _overtimeText = "";
@@ -27,6 +29,9 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
     private bool _overtimeEdited;
     private bool _inputsEdited;
     private DateTime? _prefilledClockIn;
+    private DateTime? _syncedStart;
+    private DateTime? _syncedEnd;
+    private DateTime? _provisionalFinish;
     private CountdownReaction _reaction = null!;
     private CountdownCardPresentation _card = null!;
     private bool _animationEnabled = true;
@@ -35,6 +40,7 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
         IOvertimeHistoryStore? historyStore = null)
     {
         _now = now ?? (() => DateTime.Now);
+        _calendarDispatcher = Dispatcher.CurrentDispatcher;
         _store = store ?? new JsonCountdownStateStore();
         _historyStore = historyStore ?? DefaultHistoryStore(_store);
         _currentTime = _now();
@@ -47,18 +53,19 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
         Restore();
         _reaction = SelectReaction();
         _card = CountdownCardPresentationSelector.Select(ReactionContext());
+        HolidayCalendarRuntime.Changed += OnCalendarChanged;
         if (startTimer)
         {
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += OnTick;
-            if (!IsFinished && string.IsNullOrEmpty(ErrorMessage)) _timer.Start();
+            if (!IsFinished && (_schedule is not null || string.IsNullOrEmpty(ErrorMessage))) _timer.Start();
             StartOvertimeMonthTimer();
         }
     }
 
     public IReadOnlyList<CountdownDayChoice> DayChoices { get; } =
     [
-        new(CountdownDayMode.Automatic, "自动识别（2026 日历）"),
+        new(CountdownDayMode.Automatic, "自动识别（本地节假日日历）"),
         new(CountdownDayMode.Workday, "手动：工作日 / 调休补班"),
         new(CountdownDayMode.RestDay, "手动：周末 / 节假日加班")
     ];
@@ -306,23 +313,51 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
 
     private bool CanFinish() => !_disposed && !IsFinished && _schedule is not null && _now() >= _schedule.Start;
 
+    internal void SyncClockOut(DateTime? start, DateTime? end)
+    {
+        _syncedStart = start;
+        _syncedEnd = end >= start ? end : null;
+        if (FinishedAt is DateTime finished && MatchingClockOut() is DateTime punch &&
+            (punch > finished || finished == _provisionalFinish))
+            Complete(punch, correction: true);
+    }
+
+    private DateTime? MatchingClockOut()
+    {
+        // The countdown is set to the minute, whereas the actual punches include seconds.
+        if (_syncedStart is not DateTime start || _schedule is null ||
+            start < _schedule.Start || start >= _schedule.Start.AddMinutes(1)) return null;
+        return _syncedEnd <= _now() ? _syncedEnd : null;
+    }
+
     private void Finish()
     {
         if (_disposed || IsFinished || _schedule is null || _activeState is null) return;
-        DateTime finished = _now();
-        if (finished < _schedule.Start) { FinishCommand.RaiseCanExecuteChanged(); return; }
-        _currentTime = finished;
+        DateTime now = _now();
+        if (now < _schedule.Start) { FinishCommand.RaiseCanExecuteChanged(); return; }
+        Complete(MatchingClockOut(), correction: false);
+    }
+
+    private void Complete(DateTime? punch, bool correction)
+    {
+        if (_activeState is null || _schedule is null) return;
+        _currentTime = _now();
+        DateTime finished = punch ?? _currentTime;
+        _provisionalFinish = punch is null ? finished : null;
         _activeState = _activeState with { FinishedAt = finished };
-        ClearOvertimeInput(finished);
+        if (!correction) ClearOvertimeInput(_currentTime);
         _hasRemindedOffWork = true;
         _timer?.Stop();
         ErrorMessage = "";
         try { _store.Save(_activeState); }
         catch (Exception error) when (IsStorageError(error))
         { ErrorMessage = "已下班并停止计时，但无法保存记录，重启后可能恢复计时。"; }
-        SaveFinishedOvertime(_activeState, _schedule);
+        if (punch.HasValue && _syncedStart is DateTime actualStart)
+            SavePunchOvertime(actualStart, finished, _schedule.NormalEnd, previousDay: false);
+        else
+            SaveFinishedOvertime(_activeState, _schedule);
         NotifyDisplay();
-        WorkFinished?.Invoke(this, EventArgs.Empty);
+        if (!correction) WorkFinished?.Invoke(this, EventArgs.Empty);
     }
 
     private void Start()
@@ -338,7 +373,8 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
                 throw new ArgumentException("加班时间必须是非负整数小时。");
             var state = new CountdownState(Today, StartTimeText.Trim(), DayMode, hours);
             WorkSchedule schedule = Calculate(state);
-            state = state with { StartTime = schedule.Start.ToString("HH:mm", CultureInfo.InvariantCulture) };
+            state = state with { StartTime = schedule.Start.ToString("HH:mm", CultureInfo.InvariantCulture),
+                AppliedKind = schedule.NormalEnd.HasValue ? DayKind.Workday : DayKind.RestDay };
             if (_activeState != state) _hasRemindedOffWork = false;
             _activeState = state;
             _schedule = schedule;
@@ -366,15 +402,20 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
         if (!TimeOnly.TryParseExact(state.StartTime?.Replace('：', ':'), ["H:mm", "HH:mm", "HHmm"], CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out TimeOnly start))
             throw new ArgumentException("请输入有效的上班时间，例如 08:30、08：30 或四位数字 0830。");
-        DayKind kind = state.Mode switch
+        if (!Enum.IsDefined(state.Mode)) throw new ArgumentException("日期类型无效，请重新选择。");
+        if (state.AppliedKind is DayKind applied && (applied is not (DayKind.Workday or DayKind.RestDay)
+            || state.Mode == CountdownDayMode.Workday && applied != DayKind.Workday
+            || state.Mode == CountdownDayMode.RestDay && applied != DayKind.RestDay))
+            throw new ArgumentException("保存的日期类型无效，请重新开始计时。");
+        DayKind kind = state.AppliedKind ?? (state.Mode switch
         {
             CountdownDayMode.Automatic => ChinaWorkCalendar.GetDay(state.WorkDate).Kind,
             CountdownDayMode.Workday => DayKind.Workday,
             CountdownDayMode.RestDay => DayKind.RestDay,
             _ => throw new ArgumentException("日期类型无效，请重新选择。")
-        };
+        });
         if (kind == DayKind.Unknown)
-            throw new ArgumentException("缺少该年度的节假日日历，请手动选择工作日或周末 / 节假日。内置日历仅支持 2026 年。");
+            throw new ArgumentException("缺少该年度的节假日日历，请联网更新或导入日历，也可手动选择工作日或周末 / 节假日。");
         return CountdownCalculator.Calculate(state.WorkDate, start, kind, state.OvertimeHours);
     }
 
@@ -389,12 +430,18 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
             WorkSchedule schedule = Calculate(saved);
             if (saved.FinishedAt is DateTime finished && finished < schedule.Start)
                 throw new InvalidDataException("下班时间早于上班时间。");
-            _activeState = saved;
+            _activeState = saved with { AppliedKind = schedule.NormalEnd.HasValue ? DayKind.Workday : DayKind.RestDay };
             _schedule = schedule;
             _startTimeText = saved.StartTime;
             _dayMode = saved.Mode;
             _overtimeText = saved.FinishedAt.HasValue ? "" : saved.OvertimeHours.ToString(CultureInfo.InvariantCulture);
             _hasRemindedOffWork = saved.FinishedAt.HasValue;
+            if (saved.AppliedKind is null)
+            {
+                try { _store.Save(_activeState); }
+                catch (Exception error) when (IsStorageError(error))
+                { ErrorMessage = "倒计时已恢复，但日期类型尚未保存；请检查文件权限，避免更新日历后重开时改变旧计划。"; }
+            }
         }
         catch (Exception error) when (IsStorageError(error))
         { ErrorMessage = "无法恢复上次倒计时记录，请重新输入并开始。"; }
@@ -472,14 +519,17 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
             _activeState?.FinishedAt, _activeState?.OvertimeHours ?? 0);
     }
 
-    private DayKind GetAppliedKind(DateOnly date) => _activeState?.WorkDate == date
-        ? _activeState.Mode switch
-        {
-            CountdownDayMode.Workday => DayKind.Workday,
-            CountdownDayMode.RestDay => DayKind.RestDay,
-            _ => ChinaWorkCalendar.GetDay(date).Kind
-        }
+    private DayKind GetAppliedKind(DateOnly date) => _activeState?.WorkDate == date && _schedule is not null
+        ? _activeState.AppliedKind ?? (_schedule.NormalEnd.HasValue ? DayKind.Workday : DayKind.RestDay)
         : ChinaWorkCalendar.GetDay(date).Kind;
+
+    private void OnCalendarChanged(object? sender, EventArgs args)
+    {
+        if (_disposed || _calendarDispatcher.HasShutdownStarted) return;
+        // Repaint calendar facts and draft hints; only Start may replace the applied schedule.
+        if (_calendarDispatcher.CheckAccess()) NotifyDisplay();
+        else _calendarDispatcher.BeginInvoke(() => { if (!_disposed) NotifyDisplay(); });
+    }
 
     private void OnTick(object? sender, EventArgs e) => Refresh();
 
@@ -487,6 +537,7 @@ public sealed partial class WorkCountdownViewModel : ObservableObject, IDisposab
     {
         if (_disposed) return;
         _disposed = true;
+        HolidayCalendarRuntime.Changed -= OnCalendarChanged;
         if (_timer is not null) { _timer.Stop(); _timer.Tick -= OnTick; }
         StartCommand.RaiseCanExecuteChanged();
         ResetCommand.RaiseCanExecuteChanged();

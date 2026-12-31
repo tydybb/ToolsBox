@@ -9,18 +9,22 @@ namespace ToolsBox.App.Attendance;
 public sealed record AttendanceOptions
 {
     public bool Enabled { get; init; }
+    public bool PreferDingTalk { get; init; }
+    public string? DingTalkProfile { get; init; }
     public string AccountDirectory { get; init; } = "";
     public DateOnly? ManualConfirmedOn { get; init; }
     public DateOnly? OverrideDate { get; init; }
     public bool? OverrideWorkday { get; init; }
     public DateTime? CheckRequestedAt { get; init; }
+    public DateTime? DingTalkLoginRequestedAt { get; init; }
     public DateTime? HandledClockIn { get; init; }
     public bool IsWorkday(DateOnly date) => OverrideDate == date && OverrideWorkday.HasValue
         ? OverrideWorkday.Value : ChinaWorkCalendar.GetDay(date).Kind == DayKind.Workday;
 }
 
 public sealed record AttendanceSnapshot(DateTime CheckedAt, DateTime? ClockInAt, string AccountDirectory,
-    string Message, DateTime? LastReminder = null, DateOnly? FinalReminderDate = null, DateTime? CompletedRequest = null);
+    string Message, DateTime? LastReminder = null, DateOnly? FinalReminderDate = null, DateTime? CompletedRequest = null,
+    DingTalkPunches? Punches = null);
 
 /// <summary>Only minimal status is persisted; no messages, keys, cookies or database copies.</summary>
 public sealed class AttendanceStore
